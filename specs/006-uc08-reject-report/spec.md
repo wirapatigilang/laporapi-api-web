@@ -99,3 +99,15 @@ Alternate course:
 - Bila Laporan sudah diteruskan, Petugas Instansi penerima Penerusan menerima Notifikasi "Laporan ditolak Admin Polres (alasan: …). Penanganan dihentikan."
 - Dialog Tolak menampilkan perubahan status (status sekarang → Laporan Ditolak) dan akibatnya sebelum Admin menekan "Ya, tolak laporan".
 - Kasus uji UJ-08.08 diubah: menolak Laporan Diverifikasi → 200 Laporan Ditolak; menolak lagi Laporan yang sudah Ditolak → 409.
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- **Penolakan hanya dari Laporan Diterima** (BR-05 mobile v0.7, BPMN to-be). Amandemen 2026-11-25 ("Admin boleh menolak selama Laporan masih aktif", tombol "Batalkan Laporan") **dibatalkan**; tombol kembali berlabel "Tolak Laporan" dan nonaktif di luar Laporan Diterima. Perlu dikonfirmasi ke dosen pembimbing karena berbeda dengan masukan 25 Nov.
+- Laporan Diverifikasi atau berstatus lanjut → 409 `ALREADY_PROCESSED`.
+- Notifikasi penolakan ke Admin Polsek wilayah; bila personel Polsek masih dikerahkan (UC-09), pesan menambahkan "N personel Polsek masih dikerahkan; tarik personel dari lokasi."
+- Status akhir: `REJECTED` dan `CLOSED`.
+
+Kasus uji yang berubah: UJ-08.08 (ditulis ulang: menolak Laporan Diverifikasi → 409 dan tombol nonaktif), UJ-08.10 (Admin Polsek ditolak).

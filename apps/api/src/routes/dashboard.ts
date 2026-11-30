@@ -5,7 +5,8 @@ import { loadViewer } from "../services/access";
 import { DashboardStream } from "../services/dashboard-stream";
 import { listIncidents, parseIncidentFilter } from "../services/report-view";
 
-const STAFF = ["ADMIN", "SECTOR_OPERATOR", "AGENCY_OFFICER"] as const;
+/** Dasbor web: Admin Polres dan Admin Polsek (requirement mobile v0.7: semua admin di aplikasi web). */
+const STAFF = ["ADMIN", "SECTOR_ADMIN"] as const;
 
 export const dashboardRoutes = new Elysia({ prefix: "/api" })
   .use(authContext)

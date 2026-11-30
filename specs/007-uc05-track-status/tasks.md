@@ -17,3 +17,9 @@ description: "Task list UC-05 Memantau Status Laporan"
 ## Phase 3: US3 Notifikasi (P2)
 - [x] T005 [US3] `NotificationService.markRead`, route `POST /api/notifications/:id/read`; Notifikasi verifikasi menyebut nama Admin
 - [x] T006 [US3] Uji UJ-05.08
+
+
+## Amandemen 2026-11-30
+- [x] TA01 Sesuaikan kode (`citizen-view`, penambah detail `DispositionService` dan `ClosureService`) dengan spec amandemen
+- [x] TA02 Perbarui kasus uji: UJ-05.04 (nama Petugas Polres, `canClose: false`)
+- [x] TA03 Regresi seluruh rangkaian (135/135 lulus)

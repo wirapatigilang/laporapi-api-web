@@ -16,7 +16,7 @@ beforeAll(async () => {
   await closeOpenIncidents();
   citizen = await newCitizen();
   adminToken = await tokens.admin();
-  operatorToken = await tokens.operator();
+  operatorToken = await tokens.sectorAdmin();
   reasons = Object.fromEntries((await db`SELECT code, id FROM rejection_reasons`).map((r: any) => [r.code, r.id]));
 });
 afterAll(async () => {
@@ -127,16 +127,24 @@ describe("UC-08 menolak laporan", () => {
     expect(await page.getByTestId("rejection-reason").innerText()).toBe("Foto tidak jelas atau bukan kebakaran");
   });
 
-  test("UJ-08.08 menolak laporan yang masih aktif (Laporan Diverifikasi) → Laporan Ditolak; laporan berstatus akhir → 409", async () => {
+  test("UJ-08.08 menolak Laporan Diverifikasi (BR-05: Ditolak hanya dari Diterima) atau laporan yang sudah ditolak → 409, status tetap", async () => {
     const report = await submitReport(citizen);
     expect((await api("POST", `/api/reports/${report.id}/verify`, {}, adminToken)).status).toBe(200);
     const res = await api("POST", `/api/reports/${report.id}/reject`, { reasonId: reasons.PRANK }, adminToken);
-    expect(res.status).toBe(200);
-    expect(await statusOf(report.id)).toBe("REJECTED");
-    const again = await api("POST", `/api/reports/${report.id}/reject`, { reasonId: reasons.PRANK }, adminToken);
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toMatch(/^Laporan sudah diproses oleh .+ pada .+ WIB$/);
+    expect(await statusOf(report.id)).toBe("VERIFIED");
+    const page = await openPage();
+    await signIn(page, SEED.admin, SEED_PASSWORD);
+    await page.goto(`${WEB_URL}/reports/${report.id}`);
+    await page.getByTestId("admin-actions").waitFor();
+    expect(await page.getByTestId("reject-button").isDisabled()).toBe(true);
+
+    const other = await submitReport(citizen);
+    expect((await api("POST", `/api/reports/${other.id}/reject`, { reasonId: reasons.PRANK }, adminToken)).status).toBe(200);
+    const again = await api("POST", `/api/reports/${other.id}/reject`, { reasonId: reasons.PRANK }, adminToken);
     expect(again.status).toBe(409);
-    expect(again.body.error.message).toMatch(/^Laporan sudah diproses oleh .+ pada .+ WIB$/);
-    expect(await statusOf(report.id)).toBe("REJECTED");
+    expect(await statusOf(other.id)).toBe("REJECTED");
   });
 
   test("UJ-08.09 laporan baru 30 m dari laporan yang sudah ditolak → Kejadian baru dibuat", async () => {
@@ -149,7 +157,7 @@ describe("UC-08 menolak laporan", () => {
     expect(second.incidentId).not.toBe(first.incidentId);
   });
 
-  test("UJ-08.10 Operator Polsek menolak, atau alasan tidak dikenal → 403 / 422, status tetap", async () => {
+  test("UJ-08.10 Admin Polsek menolak, atau alasan tidak dikenal → 403 / 422, status tetap", async () => {
     const report = await submitReport(citizen);
     expect((await api("POST", `/api/reports/${report.id}/reject`, { reasonId: reasons.PRANK }, operatorToken)).status).toBe(403);
     const bad = await api("POST", `/api/reports/${report.id}/reject`, { reasonId: "00000000-0000-0000-0000-000000000000" }, adminToken);

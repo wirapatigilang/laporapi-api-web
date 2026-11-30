@@ -15,7 +15,7 @@ const notifiedFor = async (token: string, reportId: string) =>
 beforeAll(async () => {
   reporter = await newCitizen();
   adminToken = await loginAs(SEED.admin);
-  operatorToken = await loginAs(SEED.operator);
+  operatorToken = await loginAs(SEED.sectorAdmin);
 });
 
 // Kondisi awal setiap uji: tidak ada Kejadian terbuka (kecuali disiapkan oleh uji itu sendiri).
@@ -24,7 +24,7 @@ beforeEach(async () => {
 });
 
 describe("UC-04 alur utama dan hak akses", () => {
-  test("UJ-04.01 data lengkap, EXIF 20 m → 201 RECEIVED, Kejadian baru, Riwayat Status, Notifikasi Admin + Operator wilayah", async () => {
+  test("UJ-04.01 data lengkap, EXIF 20 m → 201 RECEIVED, Kejadian baru, Riwayat Status, Notifikasi Admin Polres + Admin Polsek wilayah", async () => {
     const p = freshPoint();
     const exif = north(p, 20);
     const res = await submit(reportForm({ photo: jpegWithGps(exif.latitude, exif.longitude), device: p, description: "Asap tebal di kebun sawit" }));
@@ -47,7 +47,7 @@ describe("UC-04 alur utama dan hak akses", () => {
     expect(await notifiedFor(adminToken, r.id)).toBe(1);
     expect(await notifiedFor(operatorToken, r.id)).toBe(1);
     const otherOperators = await db`SELECT count(*)::int AS n FROM notifications n JOIN users u ON u.id = n.recipient_id
-      WHERE n.report_id = ${r.id} AND u.role = 'SECTOR_OPERATOR' AND u.police_sector_id <> (SELECT police_sector_id FROM users WHERE phone_number = ${SEED.operator})`;
+      WHERE n.report_id = ${r.id} AND u.role = 'SECTOR_ADMIN' AND u.police_sector_id <> (SELECT police_sector_id FROM users WHERE phone_number = ${SEED.sectorAdmin})`;
     expect(otherOperators[0].n).toBe(0);
   });
 

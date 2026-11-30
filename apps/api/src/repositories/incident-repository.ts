@@ -13,8 +13,6 @@ export interface IncidentFilter {
 export interface IncidentScope {
   /** null = semua (Admin Polres). */
   policeSectorId?: string | null;
-  /** Petugas Instansi: hanya Kejadian yang laporan utamanya diteruskan ke Instansi ini (UC-10). */
-  agencyId?: string | null;
   none?: boolean;
 }
 
@@ -34,6 +32,7 @@ export interface IncidentRow {
   policeSectorName: string | null;
   duplicateCount: number;
   hasLocationMismatch: boolean;
+  priority: "EMERGENCY" | "NON_EMERGENCY" | null;
 }
 
 export const IncidentQueries = {
@@ -46,13 +45,12 @@ export const IncidentQueries = {
     const from = filter.from ?? null;
     const to = filter.to ?? null;
     const scopeSector = scope.policeSectorId ?? null;
-    const scopeAgency = scope.agencyId ?? null;
     return db`SELECT i.id AS "incidentId", i.is_open AS "isOpen", r.id AS "reportId", r.report_number AS "reportNumber",
         r.reported_at AS "reportedAt", r.received_at AS "receivedAt", r.current_status AS status,
         r.latitude, r.longitude, r.district_id AS "districtId", d.name AS "districtName",
         r.police_sector_id AS "policeSectorId", ps.name AS "policeSectorName",
         (SELECT count(*)::int FROM reports x WHERE x.incident_id = i.id AND x.id <> r.id) AS "duplicateCount",
-        r.has_location_mismatch AS "hasLocationMismatch"
+        r.has_location_mismatch AS "hasLocationMismatch", i.priority
       FROM incidents i
       JOIN reports r ON r.id = i.primary_report_id
       JOIN districts d ON d.id = r.district_id
@@ -63,7 +61,6 @@ export const IncidentQueries = {
         AND (${from}::date IS NULL OR r.reported_at >= (${from}::date)::timestamp AT TIME ZONE 'Asia/Jakarta')
         AND (${to}::date IS NULL OR r.reported_at < ((${to}::date) + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')
         AND (${scopeSector}::uuid IS NULL OR r.police_sector_id = ${scopeSector}::uuid)
-        AND (${scopeAgency}::uuid IS NULL OR EXISTS (SELECT 1 FROM dispatches dp WHERE dp.report_id = r.id AND dp.agency_id = ${scopeAgency}::uuid))
       ORDER BY r.received_at DESC
       LIMIT 500`;
   },
@@ -76,7 +73,7 @@ export const IncidentQueries = {
         r.latitude, r.longitude, r.district_id AS "districtId", d.name AS "districtName",
         r.police_sector_id AS "policeSectorId", ps.name AS "policeSectorName",
         (SELECT count(*)::int FROM reports x WHERE x.incident_id = i.id AND x.id <> r.id) AS "duplicateCount",
-        r.has_location_mismatch AS "hasLocationMismatch"
+        r.has_location_mismatch AS "hasLocationMismatch", i.priority
       FROM incidents i JOIN reports r ON r.id = i.primary_report_id
       JOIN districts d ON d.id = r.district_id LEFT JOIN police_sectors ps ON ps.id = r.police_sector_id
       WHERE i.id = ${row.id}`;
@@ -84,7 +81,7 @@ export const IncidentQueries = {
   },
 };
 
-/** Instansi yang menerima Penerusan untuk Kejadian (cakupan siaran dasbor Petugas Instansi). */
+/** Instansi penerima disposisi Kejadian. */
 export async function agencyIdsOf(incidentId: string, db: SQL = sql): Promise<string[]> {
   const rows = await db`SELECT d.agency_id AS id FROM dispatches d JOIN incidents i ON i.primary_report_id = d.report_id WHERE i.id = ${incidentId}`;
   return rows.map((r: { id: string }) => r.id);
@@ -97,6 +94,8 @@ export interface LockedIncident {
   primaryReportNumber: string;
   status: ReportStatus;
   policeSectorId: string | null;
+  priority: "EMERGENCY" | "NON_EMERGENCY" | null;
+  resolvedAt: Date | null;
 }
 
 export interface IncidentMember {
@@ -110,7 +109,8 @@ export const IncidentCommands = {
   /** Mengunci Kejadian milik Laporan (laporan utama atau ganda) agar pemeriksaan status dan perubahannya tidak bertabrakan (UC-07 4a). */
   async lockByReport(tx: SQL, reportId: string): Promise<LockedIncident | null> {
     const rows = await tx`SELECT i.id AS "incidentId", i.is_open AS "isOpen", p.id AS "primaryReportId",
-        p.report_number AS "primaryReportNumber", p.current_status AS status, p.police_sector_id AS "policeSectorId"
+        p.report_number AS "primaryReportNumber", p.current_status AS status, p.police_sector_id AS "policeSectorId",
+        i.priority, i.resolved_at AS "resolvedAt"
       FROM reports r JOIN incidents i ON i.id = r.incident_id JOIN reports p ON p.id = i.primary_report_id
       WHERE r.id = ${reportId}
       FOR UPDATE OF i`;
@@ -123,7 +123,7 @@ export const IncidentCommands = {
   },
 
   /** Mengubah status laporan utama dan semua laporan ganda, satu entri Riwayat Status per Laporan. */
-  async applyStatus(tx: SQL, incidentId: string, next: ReportStatus, actorId: string, note: string | null = null): Promise<IncidentMember[]> {
+  async applyStatus(tx: SQL, incidentId: string, next: ReportStatus, actorId: string | null, note: string | null = null): Promise<IncidentMember[]> {
     const members = await this.members(tx, incidentId);
     await tx`UPDATE reports SET current_status = ${next} WHERE incident_id = ${incidentId}`;
     for (const m of members) {
@@ -133,8 +133,14 @@ export const IncidentCommands = {
     return members;
   },
 
+  /** Menutup tiket Kejadian (Laporan Ditolak atau Laporan Ditutup, BR-07). */
   async close(tx: SQL, incidentId: string) {
     await tx`UPDATE incidents SET is_open = false, closed_at = now() WHERE id = ${incidentId} AND is_open`;
+  },
+
+  /** Mencatat waktu Penanganan Selesai sebagai dasar batas penutupan otomatis 3 hari (BR-16). Tiket tetap terbuka. */
+  async markResolved(tx: SQL, incidentId: string) {
+    await tx`UPDATE incidents SET resolved_at = clock_timestamp() WHERE id = ${incidentId}`;
   },
 
   /** Perubahan status terakhir pada laporan utama (untuk pesan 409 "sudah diproses oleh ..."). */

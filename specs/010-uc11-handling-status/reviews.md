@@ -44,3 +44,47 @@ Temuan analyze:
 - **A-10.3 (rendah)**: Konfirmasi dua kali belum ada di diagram; ditambah 409 "Penugasan sudah dikonfirmasi".
 
 Hasil: **lolos**.
+
+
+---
+
+# Putaran ulang 2026-11-30: penyelarasan requirement mobile v0.7 dan BPMN to-be
+
+## 1. Requirements Review (2026-11-30)
+
+Diperiksa: requirement mobile v0.7, kebutuhan API mobile, BPMN to-be, spec putaran pertama.
+
+| No | Temuan | Tindakan |
+|---|---|---|
+| RR-11.R1 | BR-06: In Progress hanya oleh Petugas Polres yang ditugaskan; putaran pertama memakai Petugas Instansi dan Operator Polsek | Spec ditulis ulang, aktor tunggal |
+| RR-11.R2 | BR-18: tidak ada konfirmasi instansi | Langkah konfirmasi/berangkat dihapus |
+| RR-11.R3 | Nama endpoint dan huruf status berbeda dengan contoh mobile | Endpoint `/status` dipertahankan, huruf besar; [SEPAKATI] |
+
+Hasil: **lolos**.
+
+## 2. Preliminary Design Review (2026-11-30)
+
+Robustness diagram: `iconix/uc11-robustness.puml` (draf diperbarui penulis, menunggu tinjauan).
+
+| Langkah ↔ objek robustness | Cocok? |
+|---|---|
+| 1 ↔ Daftar tugas Android, "Ambil detail" | Ya |
+| 3 ↔ "Periksa Petugas Polres yang ditugaskan", "Periksa maju satu tahap" | Ya |
+| 4–5 ↔ "Ubah status Penanganan Berlangsung", "Catat Riwayat", "Kirim Notifikasi" | Ya |
+
+Hasil: **lolos**.
+
+## 3. Critical Design Review (2026-11-30)
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Langkah ↔ pesan sequence (`iconix/uc11-sequence.puml`) | Cocok |
+| Pesan ↔ operasi class | `HandlingService.start`, `ensureAssignedPoliceOfficer`, `Incident.applyStatus`, `StatusHistory.record`, `NotificationService.send` |
+| Skenario ↔ kontrak | 200, 403, 404, 409, 422 |
+| Requirement ↔ uji | UJ-11.01–11.06 |
+
+Hasil: **lolos**.
+
+## 4. Ringkasan pengujian
+
+UJ-11.01–11.06 lulus; seluruh rangkaian 135/135 lulus (lihat `test-results.md`).

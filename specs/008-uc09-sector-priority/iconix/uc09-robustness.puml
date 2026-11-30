@@ -1,0 +1,64 @@
+@startuml
+left to right direction
+title Robustness Diagram UC-09 Menetapkan Prioritas dan Mengerahkan Personel Polsek
+actor "Admin Polsek" as adm
+boundary "Daftar Notifikasi (web)" as bNotif
+boundary "Halaman Detail Laporan" as bDetail
+boundary "Dialog Konfirmasi Prioritas" as bPrio
+boundary "Dialog Tugaskan Personel (Pilih Semua)" as bPers
+boundary "Dialog Tarik Personel" as bTarik
+boundary "Dasbor Laporan (Admin Polres)" as bDasbor
+control "Buka Detail Laporan dari Notifikasi" as cBuka
+control "Periksa Laporan di wilayah Polsek [2b]" as cWilayah
+control "Tolak: tidak diizinkan" as cErrIzin
+control "Periksa status Laporan Diterima [2a]" as cDiterima
+control "Kunci tombol; tolak 'hanya saat Laporan Diterima'" as cErrStatus
+control "Simpan prioritas Darurat / Tidak Darurat" as cPrio
+control "Periksa prioritas Darurat [5a]" as cDarurat
+control "Periksa personel aktif Polsek sendiri [5b]" as cPersonel
+control "Simpan Penugasan personel Polsek" as cTugas
+control "Periksa Laporan Ditolak [8a]" as cDitolak
+control "Tandai penarikan personel" as cTarik
+control "Catat kegiatan di Riwayat Status (status tetap)" as cCatat
+control "Kirim Notifikasi" as cKirim
+control "Siarkan prioritas dan personel ke Dasbor" as cSiar
+entity "Notification (Notifikasi)" as eNotif
+entity "Incident (Kejadian)" as eKejadian
+entity "Assignment (Penugasan)" as ePenugasan
+entity "User (Pengguna)" as eUser
+entity "StatusHistory (Riwayat Status)" as eRiwayat
+adm --> bNotif
+adm --> bDetail
+bNotif --> cBuka
+cBuka --> eNotif
+cBuka --> bDetail
+bDetail --> cWilayah
+cWilayah --> eKejadian
+cWilayah --> cErrIzin
+cErrIzin --> bDetail
+bDetail --> bPrio
+bPrio --> cDiterima
+cDiterima --> cErrStatus
+cErrStatus --> bDetail
+cDiterima --> cPrio
+cPrio --> eKejadian
+bDetail --> bPers
+bPers --> cDarurat
+cDarurat --> eKejadian
+cDarurat --> cPersonel
+cPersonel --> eUser
+cPersonel --> cTugas
+cTugas --> ePenugasan
+bDetail --> bTarik
+bTarik --> cDitolak
+cDitolak --> cTarik
+cTarik --> ePenugasan
+cPrio --> cCatat
+cTugas --> cCatat
+cTarik --> cCatat
+cCatat --> eRiwayat
+cCatat --> cKirim
+cKirim --> eNotif : Admin Polres / personel Polsek
+cCatat --> cSiar
+cSiar --> bDasbor
+@enduml

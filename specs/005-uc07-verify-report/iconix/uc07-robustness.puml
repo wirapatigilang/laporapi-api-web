@@ -10,8 +10,8 @@ control "Minta konfirmasi" as cKonf
 control "Periksa status masih Laporan Diterima [4a]" as cStatus
 control "Ubah status Laporan dan laporan ganda menjadi Laporan Diverifikasi" as cUbah
 control "Catat Riwayat Status (waktu, nama Admin)" as cRiwayat
-control "Kirim Notifikasi ke Warga (termasuk laporan ganda) dan Operator Polsek" as cNotif
-control "Tampilkan status baru, aktifkan tombol Teruskan ke Instansi" as cTombol
+control "Kirim Notifikasi ke Warga (termasuk laporan ganda) dan Admin Polsek" as cNotif
+control "Tampilkan status baru, aktifkan tombol Disposisi" as cTombol
 control "Tampilkan 'Laporan sudah diproses oleh [nama] pada [waktu]'" as cErrProses
 control "Tampilkan nomor HP Warga [1a]" as cHp
 control "Catat permintaan cek lapangan tanpa ubah status [1a]" as cCek

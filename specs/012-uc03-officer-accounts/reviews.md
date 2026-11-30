@@ -42,3 +42,8 @@ Temuan analyze:
 - **A-12.2 (rendah)**: Pemeriksaan nomor HP lalu INSERT dapat bertabrakan bila dua Admin menyimpan bersamaan; UNIQUE `users.phone_number` menjadi pengaman terakhir dan galatnya diterjemahkan menjadi 409 yang sama.
 
 Hasil: **lolos**.
+
+
+## Tinjauan amandemen 2026-11-30
+
+Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`OfficerAccountService`, halaman `/officers`) dan kontrak diperiksa ulang. Hasil uji: UJ-03.01–03.08: 8/8 lulus.

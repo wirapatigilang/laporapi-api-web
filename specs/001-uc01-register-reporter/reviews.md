@@ -67,3 +67,8 @@ Pemicu: keputusan Gilang, masuk memakai nomor HP dan kata sandi, email tidak dip
 | CR-1.5 | Kasus uji email kehilangan dasar | UJ-01.06/07 lama dihapus; ditambah uji batas nomor HP (9/10 digit, awalan tidak sah) agar aturan format punya bukti |
 
 Regresi: seluruh uji UC-01, UC-02, dan UC-04 dijalankan ulang, 54/54 lulus.
+
+
+## Tinjauan amandemen 2026-11-30
+
+Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`AuthService.register` (validasi alamat wajib)) dan kontrak diperiksa ulang. Hasil uji: UJ-01.01–01.11: 11/11 lulus.

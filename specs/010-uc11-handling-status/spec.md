@@ -1,89 +1,65 @@
-# Feature Specification: UC-11 Memperbarui Status Penanganan
+# Feature Specification: UC-11 Memulai Penanganan
 
 **Feature Branch**: `010-uc11-handling-status`
 
-**Created**: 2026-11-25
+**Created**: 2026-11-25 · **Diubah**: 2026-11-30 (sebelumnya "Memperbarui Status Penanganan" oleh Petugas Instansi dan Operator Polsek)
 
-**Status**: Lolos Requirements Review, Preliminary Design Review, dan Critical Design Review (2026-11-25)
+**Status**: Putaran ulang 2026-11-30 lolos Requirements Review, Preliminary Design Review, Critical Design Review, dan Black Box Testing
 
-**Input**: Teks UC-11 dari `use-case-sementara.md` versi 5, FR-27, FR-28, FR-29, FR-31, NFR-01, NFR-03, ASUMSI-10, ASUMSI-19, domain model (Penerusan, Laporan, Kejadian, Riwayat Status, Notifikasi).
+**Input**: Requirement aplikasi mobile v0.7 (BR-05, BR-06, BR-14, BR-18, FR-17, FR-21, FR-22, FR-24, P-04), BPMN to-be lane Petugas Polres ("Menuju lokasi", "Mulai memadamkan api [In Progress]"), teks UC-11 versi 5 sebagai dasar, domain model (Penugasan, Laporan, Kejadian, Riwayat Status, Notifikasi).
 
-**Use case ICONIX**: UC-11 · **Aktor utama**: Petugas Instansi, Operator Polsek · **Lapis**: web dan API
+**Use case ICONIX**: UC-11 · **Aktor utama**: Petugas Polres · **Lapis**: API (tombol di aplikasi Android); web Admin Polres/Admin Polsek hanya menampilkan status dan riwayat.
 
-## Teks use case (sumber)
+## Teks use case (sumber, versi 2026-11-30)
 
-**Prasyarat:** Laporan sudah diteruskan ke Instansi petugas dan berstatus Petugas Ditugaskan (UC-10), atau berada di wilayah Polsek operator. **Hasil akhir:** Konfirmasi dan keberangkatan tercatat sebagai kegiatan, status maju ke Penanganan Berlangsung, Riwayat Status tercatat, dan Warga serta Admin Polres menerima Notifikasi.
+**Prasyarat:** Petugas Polres ditugaskan pada Kejadian berstatus Petugas Ditugaskan (UC-10) dan sudah masuk di aplikasi Android. **Hasil akhir:** Status Kejadian menjadi Penanganan Berlangsung, Riwayat Status tercatat, dan Warga, Admin Polres, serta Admin Polsek menerima Notifikasi.
 
 Basic course:
-1. Petugas Instansi membuka Dasbor Laporan dan memilih Laporan yang diteruskan ke Instansinya; Halaman Detail Laporan menampilkan tombol status berikutnya.
-2. Petugas Instansi menekan Konfirmasi Terima Tugas.
-3. Sistem menandai Penerusan Instansi tersebut dikonfirmasi dan mencatatnya sebagai kegiatan tanpa mengubah status. Penanda "belum direspons" hilang.
-4. Saat tim berangkat, Petugas menekan Catat Keberangkatan; kegiatan keberangkatan tercatat tanpa mengubah status.
-5. Saat tim mulai memadamkan, Petugas menekan Mulai Penanganan; status menjadi Penanganan Berlangsung.
-6. Konfirmasi dikirim sebagai Notifikasi ke Admin Polres dan Warga (menyebut nama petugas). Setiap perubahan status dikirim ke Warga dan Admin Polres.
+1. Petugas Polres membuka daftar tugas dan memilih Kejadian; Sistem mengembalikan detail beserta tindakan status berikutnya.
+2. Petugas Polres tiba di lokasi lalu menekan Mulai Penanganan dan boleh menulis catatan; aplikasi menampilkan dialog konfirmasi.
+3. Sistem memeriksa bahwa pengguna adalah Petugas Polres yang ditugaskan pada Kejadian dan status maju satu tahap.
+4. Sistem mengubah status laporan utama dan laporan ganda menjadi Penanganan Berlangsung dan mencatat Riwayat Status dengan Petugas Polres sebagai pengubah.
+5. Sistem mengirim Notifikasi kepada Warga pelapor (nama Petugas Polres, tanpa posisi) dan kepada Admin Polres serta Admin Polsek wilayah.
 
 Alternate course:
-- **2a.** Beberapa Instansi: masing-masing mengonfirmasi sendiri; status berubah saat Instansi pertama menekan Mulai Penanganan.
-- **2b.** Petugas Instansi atau Operator Polsek mengubah status menjadi Petugas Ditugaskan: "tidak diizinkan".
-- **4a.** Operator Polsek menekan Catat Keberangkatan Personel: kegiatan tercatat tanpa mengubah status, termasuk sebelum verifikasi; ditolak bila Laporan Ditolak atau Selesai.
-- **Kapan saja.** Melompati atau memundurkan status: ditolak.
-- **1a.** Laporan tidak diteruskan ke Instansinya: "tidak diizinkan".
+- **3a.** Pengguna bukan Petugas Polres yang ditugaskan (Petugas Polres lain, atau laporan belum ditugaskan kepadanya): "Anda bukan Petugas Polres yang ditugaskan pada laporan ini".
+- **3b.** Status bukan Petugas Ditugaskan (melompat atau mundur): "Status hanya boleh maju satu tahap"; aplikasi menampilkan status terbaru.
+- **3c.** Petugas Instansi, personel Polsek, Admin Polsek, atau Admin Polres: tidak diizinkan (BR-06, BR-18).
 
 ## Clarifications
 
-### Session 2026-11-25
+### Session 2026-11-30 (penyelarasan mobile v0.7 dan BPMN)
 
-- Q: Endpoint? → A: `POST /api/reports/:id/status` dengan tepat satu dari `nextStatus` (status tujuan) atau `activity` (`CONFIRMED` atau `DEPARTED`), dan `note` opsional (≤ 500 karakter).
-- Q: Urutan pemeriksaan bila beberapa aturan dilanggar sekaligus? → A: (1) peran Petugas Instansi/Operator Polsek, selain itu 403; (2) status maju satu tahap, selain itu 409; (3) tujuan Petugas Ditugaskan hanya oleh Admin, 403; (4) hak atas Laporan (Penerusan Instansi atau wilayah Polsek), 403. Urutan ini membuat UJ-11.05/06 menghasilkan 409 dan UJ-11.11 menghasilkan 403 seperti di Tabel 4.18.
-- Q: Bolehkah Mulai Penanganan sebelum Konfirmasi Terima Tugas? → A: Boleh; Penerusan Instansi tersebut sekaligus dikonfirmasi dan kegiatan konfirmasi tercatat lebih dulu.
-- Q: Konfirmasi dua kali? → A: 409 "Penugasan sudah dikonfirmasi".
-- Q: Kapan Petugas Instansi boleh mencatat konfirmasi/keberangkatan? → A: Saat status Petugas Ditugaskan atau Penanganan Berlangsung (Instansi yang ditambahkan belakangan tetap bisa mengonfirmasi).
-- Q: Apakah keberangkatan diberi Notifikasi? → A: Tidak (langkah 6 hanya menyebut konfirmasi dan perubahan status).
-- Q: Riwayat kegiatan menyebut Instansi? → A: Catatan kegiatan diawali nama Instansi (mis. "BPBD Kabupaten Sekadau. Satu regu …").
-- Q: `nextStatus = RESOLVED`? → A: Ditangani UC-12 (iterasi 11) dengan aturan yang sama; sejak amandemen 2026-11-25 hanya Admin Polres yang boleh.
+- Q: Siapa yang mengubah ke In Progress? → A: Hanya Petugas Polres yang ditugaskan (BR-06, P-04). Konfirmasi terima tugas dan keberangkatan instansi (putaran pertama) dihapus (BR-18).
+- Q: Endpoint? → A: `POST /api/reports/:id/status {nextStatus: "IN_PROGRESS", note?}` (endpoint lama dipertahankan, aksesnya diganti ke `POLICE_OFFICER`). Contoh mobile `PATCH /incidents/{id}/status` tidak dipakai. **[SEPAKATI dengan Android]**
+- Q: Urutan pemeriksaan? → A: Token (401) → peran `POLICE_OFFICER` (403) → `nextStatus` dikenal (422) → Laporan ada (404) → Petugas Polres yang ditugaskan (403 `NOT_ASSIGNED`) → maju satu tahap (409 `INVALID_TRANSITION`).
+- Q: `nextStatus` selain `IN_PROGRESS`/`RESOLVED`? → A: 422 "Petugas Polres hanya mengubah status menjadi Penanganan Berlangsung atau Penanganan Selesai".
+- Q: Nilai status huruf kecil (NFR-08 mobile)? → A: API tetap memakai huruf besar (`IN_PROGRESS`) sesuai constitution V; Android memetakan. **[SEPAKATI]**
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Petugas Instansi menjalankan penanganan (Priority: P1)
+### User Story 1 - Petugas Polres memulai penanganan (Priority: P1)
 
 **Acceptance Scenarios**:
-1. **Given** Laporan Petugas Ditugaskan ke BPBD (≥ 60 menit tanpa konfirmasi), **When** Petugas BPBD menekan Konfirmasi Terima Tugas, **Then** Penerusan terkonfirmasi dan tercatat sebagai kegiatan, status tetap, penanda "belum direspons" hilang, dan Notifikasi Warga memuat nama petugas tanpa posisi tim.
-2. **Given** Penerusan ke BPBD dan Damkar, BPBD sudah konfirmasi, **When** Damkar mengonfirmasi, **Then** kegiatan kedua tercatat, status tetap.
-3. **Given** Petugas mengisi catatan, **When** menekan Catat Keberangkatan, **Then** kegiatan keberangkatan tercatat, status tetap.
-4. **Given** Petugas Ditugaskan, **When** Petugas menekan Mulai Penanganan, **Then** status Penanganan Berlangsung dan Warga serta Admin menerima Notifikasi.
+1. **Given** Kejadian Petugas Ditugaskan, **When** Petugas Polres yang ditugaskan mengirim `IN_PROGRESS` dengan catatan, **Then** 200, status Penanganan Berlangsung, riwayat mencatat Petugas Polres dan catatan, Notifikasi ke Warga (menyebut nama, tanpa posisi), Admin Polres, Admin Polsek; daftar tugas tetap `canUpdateStatus = true`. (UJ-11.01)
+2. **Given** Kejadian dengan laporan ganda, **When** dimulai dari laporan ganda, **Then** laporan utama dan ganda ikut Penanganan Berlangsung. (UJ-11.02)
 
-### User Story 2 - Operator Polsek mencatat keberangkatan personel (Priority: P2) — 4a
+### User Story 2 - Perubahan yang ditolak (Priority: P1) — 3a, 3b, 3c
 
 **Acceptance Scenarios**:
-1. **Given** Laporan Diterima di wilayahnya, **When** Operator menekan Catat Keberangkatan Personel, **Then** kegiatan tercatat, status tetap.
-2. **Given** Laporan Ditolak, **When** Operator mencatat keberangkatan, **Then** ditolak tanpa kegiatan baru.
-
-### User Story 3 - Cakupan dan aturan status (Priority: P1) — 1, 1a, 2b, "kapan saja"
-
-**Acceptance Scenarios**:
-1. **Given** Laporan Diverifikasi, **When** status diubah langsung ke Penanganan Berlangsung, **Then** 409.
-2. **Given** Penanganan Berlangsung, **When** diubah kembali ke Petugas Ditugaskan, **Then** 409.
-3. **Given** Laporan diteruskan ke Instansi lain, **When** Petugas BPBD mengubah status, **Then** 403.
-4. **Given** Petugas BPBD, **When** membuka Dasbor Laporan, **Then** hanya Laporan yang diteruskan ke BPBD.
-5. **Given** Laporan Diverifikasi, **When** Petugas Instansi atau Operator mengubahnya ke Petugas Ditugaskan, **Then** 403.
+1. **Given** state transition, **When** Berlangsung → Berlangsung atau → Ditugaskan atau status tak dikenal, **Then** 409 atau 422, status tetap. (UJ-11.03)
+2. **Given** Petugas Polres lain, **When** mengubah status atau membuka detail, **Then** 403. (UJ-11.04)
+3. **Given** Petugas Instansi, personel Polsek, Admin Polsek, Admin Polres, **When** mengubah status, **Then** 403. (UJ-11.05)
+4. **Given** Laporan Diterima atau Diverifikasi, **When** Petugas Polres mengubah status, **Then** 403. (UJ-11.06)
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
-- **FR-001** (FR-27): `activity: CONFIRMED` MUST menandai Penerusan Instansi petugas dikonfirmasi dan mencatat kegiatan `DISPATCH_CONFIRMED` tanpa mengubah status; Notifikasi ke Warga (nama petugas) dan Admin.
-- **FR-002** (FR-27): `activity: DEPARTED` oleh Petugas Instansi MUST mencatat kegiatan `TEAM_DEPARTED` tanpa mengubah status.
-- **FR-003** (FR-27, 2a): `nextStatus: IN_PROGRESS` dari Petugas Ditugaskan MUST mengubah semua Laporan dalam Kejadian dan mengirim Notifikasi ke Warga dan Admin.
-- **FR-004** (FR-28, ASUMSI-19): `activity: DEPARTED` oleh Operator Polsek MUST mencatat `SECTOR_PERSONNEL_DEPARTED` di wilayahnya selama status belum akhir.
-- **FR-005** (FR-29): Lompatan/mundur status 409; Petugas Ditugaskan oleh selain Admin 403; Laporan di luar hak 403.
-- **FR-006**: Web MUST menampilkan tombol Konfirmasi Terima Tugas, Catat Keberangkatan, Mulai Penanganan (Petugas Instansi) dan Catat Keberangkatan Personel (Operator).
+- **FR-001** (FR-21, BR-06): `POST /api/reports/:id/status` dengan `IN_PROGRESS` MUST hanya berhasil untuk Petugas Polres yang ditugaskan pada Kejadian berstatus Petugas Ditugaskan, dan mengubah seluruh Kejadian.
+- **FR-002** (FR-17, BR-14): Notifikasi MUST dikirim ke Warga (nama petugas, tanpa posisi), Admin Polres, Admin Polsek wilayah.
+- **FR-003** (BR-05): Lompatan atau mundur MUST 409; nilai tak dikenal 422.
+- **FR-004** (FR-24, BR-18): Peran lain MUST 403; tidak ada endpoint konfirmasi instansi.
 
 ## Success Criteria *(mandatory)*
-- **SC-001**: UJ-11.01–UJ-11.11 lulus.
-- **SC-002**: Uji iterasi 1–9 tetap lulus.
-
-## Amandemen 2026-11-25 (masukan dosen pembimbing)
-
-- Tombol Mulai Penanganan membuka dialog konfirmasi yang menampilkan perubahan status (Petugas Ditugaskan → Penanganan Berlangsung), akibatnya, dan isian catatan opsional. Status baru berubah setelah petugas menekan "Ya, mulai penanganan".
-- Tombol Mulai Penanganan aktif hanya bila Laporan berstatus Petugas Ditugaskan dan diteruskan ke Instansi petugas tersebut.
-- Petugas Instansi tidak lagi menyatakan Penanganan Selesai (lihat amandemen UC-12). `nextStatus: RESOLVED` dari Petugas Instansi → 403.
-- Kasus uji UJ-11.04 ditambah langkah menekan Ya pada dialog konfirmasi.
+- **SC-001**: UJ-11.01–UJ-11.06 lulus.
+- **SC-002**: Seluruh uji fitur lain tetap lulus (regresi).

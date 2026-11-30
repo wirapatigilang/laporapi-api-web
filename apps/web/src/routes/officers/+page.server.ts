@@ -20,12 +20,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 function formValues(form: FormData) {
+	// Petugas Instansi memilih satu satuan: "agency:<id>" (Instansi) atau "sector:<id>" (personel Polsek).
+	const unit = String(form.get('unit') ?? '');
 	return {
 		name: String(form.get('name') ?? ''),
 		phoneNumber: String(form.get('phoneNumber') ?? ''),
 		role: String(form.get('role') ?? ''),
-		policeSectorId: String(form.get('policeSectorId') ?? '') || null,
-		agencyId: String(form.get('agencyId') ?? '') || null
+		policeSectorId: (unit.startsWith('sector:') ? unit.slice(7) : String(form.get('policeSectorId') ?? '')) || null,
+		agencyId: (unit.startsWith('agency:') ? unit.slice(7) : String(form.get('agencyId') ?? '')) || null
 	};
 }
 

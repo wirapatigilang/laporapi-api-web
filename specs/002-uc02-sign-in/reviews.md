@@ -42,3 +42,8 @@ Hasil: **lolos**.
 | CR-2.2 | Kontrak `POST /api/auth/login` memakai `identifier` (nomor HP atau email) | Diganti `phoneNumber`; perlu disampaikan ke pengembang Android |
 | CR-2.3 | Robustness dan sequence menyebut email/`findByPhoneOrEmail` | Label dan pesan diubah menjadi nomor HP/`findByPhoneNumber` |
 | CR-2.4 | UJ-02.09 (masuk dengan email) kehilangan dasar | Diganti masuk dengan `+62…`; ditambah UJ-02.16 |
+
+
+## Tinjauan amandemen 2026-11-30
+
+Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`AuthService.canSignInFrom`, pesan 403) dan kontrak diperiksa ulang. Hasil uji: UJ-02.01–02.17: 17/17 lulus.

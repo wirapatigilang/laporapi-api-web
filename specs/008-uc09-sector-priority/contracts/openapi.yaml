@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info: { title: Lapor Api — UC-09 Menetapkan Prioritas dan Mengerahkan Personel Polsek, version: 2.0.0 }
+# Versi 2.0.0 (2026-11-30): POST /api/reports/{id}/standby dihapus (requirement mobile v0.7 + BPMN to-be).
+paths:
+  /api/sector-personnel:
+    get:
+      summary: Personel Polsek aktif milik Polsek Admin Polsek
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "{ personnel: [{ id, name, phoneNumber }] }" }
+        "403": { description: Bukan Admin Polsek }
+  /api/reports/{id}/priority:
+    post:
+      summary: Menetapkan prioritas Darurat / Tidak Darurat — Admin Polsek, hanya saat Laporan Diterima
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [priority], properties: { priority: { enum: [EMERGENCY, NON_EMERGENCY] }, note: { type: string, maxLength: 500 } } }
+      responses:
+        "200":
+          description: Tersimpan; status tidak berubah
+          content:
+            application/json:
+              example: { message: "Prioritas ditetapkan: Darurat", priority: EMERGENCY, priorityLabel: Darurat }
+        "403": { description: Bukan Admin Polsek atau di luar wilayahnya }
+        "404": { description: Laporan tidak ditemukan }
+        "409": { description: "NOT_RECEIVED — Laporan berstatus X; prioritas dan personel Polsek hanya diatur saat Laporan Diterima" }
+        "422": { description: "fields.priority 'Pilih prioritas Darurat atau Tidak Darurat'" }
+  /api/reports/{id}/sector-personnel:
+    post:
+      summary: Menugaskan personel Polsek ke lokasi sebelum verifikasi — hanya kejadian Darurat
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [officerIds], properties: { officerIds: { type: array, items: { type: string, format: uuid }, minItems: 1 } } }
+      responses:
+        "201":
+          description: Tercatat
+          content:
+            application/json:
+              example: { message: "Personel Polsek ditugaskan: Personel Polsek Sekadau Hilir", sectorPersonnel: [{ id: "…", name: Personel Polsek Sekadau Hilir, assignedAt: "…", withdrawnAt: null }] }
+        "403": { description: Bukan Admin Polsek atau di luar wilayahnya }
+        "409": { description: "NOT_RECEIVED; NOT_EMERGENCY — Personel Polsek hanya ditugaskan sebelum verifikasi pada kejadian berprioritas Darurat; ALREADY_ASSIGNED" }
+        "422": { description: "fields.officerIds 'Pilih minimal satu personel Polsek' / 'Personel tidak dikenal' / 'Personel harus personel aktif Polsek Anda'" }
+  /api/reports/{id}/sector-personnel/withdraw:
+    post:
+      summary: Menarik personel Polsek setelah Laporan Ditolak
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: "{ message: 'N personel Polsek ditarik', sectorPersonnel: [...] }" }
+        "403": { description: Bukan Admin Polsek atau di luar wilayahnya }
+        "409": { description: "NOT_REJECTED — Personel Polsek hanya ditarik bila laporan ditolak; NO_ACTIVE_PERSONNEL" }
+  /api/incidents:
+    get:
+      summary: (perubahan tambahan) priority, priorityLabel, sectorPersonnelDeployed
+  /api/reports/{id}:
+    get:
+      summary: (perubahan tambahan, petugas) priority { value, label, setAt, setBy }, sectorPersonnel[]
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer } }

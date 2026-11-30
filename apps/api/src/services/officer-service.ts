@@ -1,5 +1,5 @@
 /**
- * OfficerAccountService: UC-03 Mengelola Akun Petugas (Operator Polsek dan Petugas Instansi).
+ * OfficerAccountService: UC-03 Mengelola Akun Petugas (Admin Polsek, Petugas Polres, dan Petugas Instansi termasuk personel Polsek).
  */
 import { sql } from "../db/client";
 import { ApiError, validationError, type FieldErrors } from "../lib/errors";
@@ -7,13 +7,13 @@ import { normalizePhoneNumber } from "../lib/phone";
 import { AuthService } from "./auth-service";
 import { isUuid } from "./report-view";
 
-const OFFICER_ROLES = ["SECTOR_OPERATOR", "AGENCY_OFFICER"] as const;
+const OFFICER_ROLES = ["SECTOR_ADMIN", "POLICE_OFFICER", "AGENCY_OFFICER"] as const;
 type OfficerRole = (typeof OFFICER_ROLES)[number];
 /** Huruf dan angka yang tidak mudah tertukar saat dibacakan (tanpa 0/O, 1/l/I). */
 const PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 const PASSWORD_LENGTH = 10;
 
-export const ROLE_LABELS: Record<OfficerRole, string> = { SECTOR_OPERATOR: "Operator Polsek", AGENCY_OFFICER: "Petugas Instansi" };
+export const ROLE_LABELS: Record<OfficerRole, string> = { SECTOR_ADMIN: "Admin Polsek", POLICE_OFFICER: "Petugas Polres", AGENCY_OFFICER: "Petugas Instansi" };
 
 interface OfficerInput {
   name: string;
@@ -42,9 +42,13 @@ const selectOfficers = sql`SELECT u.id, u.name, u.phone_number AS "phoneNumber",
   FROM users u
   LEFT JOIN police_sectors ps ON ps.id = u.police_sector_id
   LEFT JOIN agencies ag ON ag.id = u.agency_id
-  WHERE u.role IN ('SECTOR_OPERATOR', 'AGENCY_OFFICER')`;
+  WHERE u.role IN ('SECTOR_ADMIN', 'POLICE_OFFICER', 'AGENCY_OFFICER')`;
 
-const withLabel = (o: any) => ({ ...o, roleLabel: ROLE_LABELS[o.role as OfficerRole], statusLabel: o.isActive ? "Aktif" : "Tidak aktif" });
+const withLabel = (o: any) => ({
+  ...o,
+  roleLabel: o.role === "AGENCY_OFFICER" && o.policeSector ? "Petugas Instansi (personel Polsek)" : ROLE_LABELS[o.role as OfficerRole],
+  statusLabel: o.isActive ? "Aktif" : "Tidak aktif",
+});
 
 async function findOfficer(id: string) {
   if (!isUuid(id)) return null;
@@ -66,17 +70,27 @@ async function validate(body: Record<string, unknown>, excludeId: string | null)
   else if (!phoneNumber) errors.phoneNumber = "Nomor HP harus berupa nomor seluler yang valid, misalnya 081234567890";
   let policeSectorId: string | null = null;
   let agencyId: string | null = null;
-  if (!(OFFICER_ROLES as readonly unknown[]).includes(role)) errors.role = "Pilih peran Operator Polsek atau Petugas Instansi";
-  else if (role === "SECTOR_OPERATOR") {
-    const id = isUuid(body.policeSectorId) ? body.policeSectorId : null;
-    const [row] = id ? await sql`SELECT id FROM police_sectors WHERE id = ${id}` : [];
-    if (!row) errors.policeSectorId = "Pilih Polsek untuk Operator Polsek";
+  const sectorId = isUuid(body.policeSectorId) ? body.policeSectorId : null;
+  const agencyRef = isUuid(body.agencyId) ? body.agencyId : null;
+  const findSector = async () => (sectorId ? (await sql`SELECT id FROM police_sectors WHERE id = ${sectorId}`)[0] : null);
+  const findAgency = async () => (agencyRef ? (await sql`SELECT id FROM agencies WHERE id = ${agencyRef}`)[0] : null);
+  if (!(OFFICER_ROLES as readonly unknown[]).includes(role)) errors.role = "Pilih peran Admin Polsek, Petugas Polres, atau Petugas Instansi";
+  else if (role === "SECTOR_ADMIN") {
+    const row = await findSector();
+    if (!row) errors.policeSectorId = "Pilih Polsek untuk Admin Polsek";
     else policeSectorId = row.id;
-  } else {
-    const id = isUuid(body.agencyId) ? body.agencyId : null;
-    const [row] = id ? await sql`SELECT id FROM agencies WHERE id = ${id}` : [];
-    if (!row) errors.agencyId = "Pilih Instansi untuk Petugas Instansi";
-    else agencyId = row.id;
+  } else if (role === "AGENCY_OFFICER") {
+    // Personel Polsek memakai peran Petugas Instansi dengan satuan Polsek (requirement mobile v0.7).
+    if (agencyRef && sectorId) errors.agencyId = "Pilih salah satu: Instansi atau Polsek";
+    else if (sectorId) {
+      const row = await findSector();
+      if (!row) errors.policeSectorId = "Polsek tidak dikenal";
+      else policeSectorId = row.id;
+    } else {
+      const row = await findAgency();
+      if (!row) errors.agencyId = "Pilih Instansi atau Polsek untuk Petugas Instansi";
+      else agencyId = row.id;
+    }
   }
   if (Object.keys(errors).length) throw validationError(errors);
   const [taken] = await sql`SELECT id FROM users WHERE phone_number = ${phoneNumber} AND (${excludeId}::uuid IS NULL OR id <> ${excludeId}::uuid)`;

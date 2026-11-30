@@ -100,3 +100,15 @@ Alternate course:
 ## Assumptions
 - Lupa kata sandi di luar lingkup.
 - Dasbor Laporan pada iterasi ini masih kerangka; isinya dibangun di UC-06.
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- **Kanal per peran** (FR-03 mobile v0.7, constitution VII v2.0.0): kanal `web` hanya untuk `ADMIN` dan `SECTOR_ADMIN`; kanal `android` hanya untuk `CITIZEN`, `POLICE_OFFICER`, `AGENCY_OFFICER`. Pelanggaran → 403 `CHANNEL_NOT_ALLOWED` dengan pesan "Akun ini hanya dapat dipakai di aplikasi Android" (web) atau "Akun admin hanya dapat dipakai di aplikasi web" (android).
+- Petugas Instansi tidak lagi memakai aplikasi web (sebelumnya UJ-02.02 menguji Petugas Instansi masuk web dan berhasil); UJ-02.02 sekarang mengharapkan penolakan untuk Petugas Instansi dan Petugas Polres.
+- Peran `SECTOR_OPERATOR` (Operator Polsek) diganti `SECTOR_ADMIN` (Admin Polsek); peran baru `POLICE_OFFICER` (Petugas Polres). UJ-02.09 memakai akun Admin Polsek.
+- Skenario tambahan: tabel keputusan peran × kanal (5 peran × 2 kanal). (UJ-02.17)
+
+Kasus uji yang berubah: UJ-02.02 (diubah), UJ-02.09 (Admin Polsek), UJ-02.17 (baru: tabel keputusan kanal).

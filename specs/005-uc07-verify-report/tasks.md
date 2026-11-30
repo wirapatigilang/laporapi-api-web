@@ -26,3 +26,9 @@ description: "Task list UC-07 Memverifikasi Laporan"
 - [x] T009 [US3] `requestFieldCheck`, route `POST /api/reports/:id/notes`; `historyOf` membaca `activity`
 - [x] T010 [US3] Tombol Hubungi Warga, formulir cek lapangan, aksi `?/fieldCheck`
 - [x] T011 [US3] Uji UJ-07.05, 07.09
+
+
+## Amandemen 2026-11-30
+- [x] TA01 Sesuaikan kode (`VerificationService.requestFieldCheck`, dialog verifikasi web) dengan spec amandemen
+- [x] TA02 Perbarui kasus uji: UJ-07.01 (tombol Disposisi), UJ-07.05 (Admin Polsek), UJ-07.08 (Admin Polsek ditolak)
+- [x] TA03 Regresi seluruh rangkaian (135/135 lulus)

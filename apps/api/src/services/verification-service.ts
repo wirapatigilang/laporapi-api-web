@@ -43,9 +43,9 @@ export const VerificationService = {
       const title = `Laporan ${incident.primaryReportNumber} diverifikasi`;
       for (const m of members) {
         await NotificationService.send(tx, [m.reporterId], `Laporan ${m.reportNumber} diverifikasi`,
-          `Laporan Anda sudah diverifikasi oleh ${admin.name} dan segera diteruskan ke instansi penanganan.`, m.id);
+          `Laporan Anda sudah diverifikasi oleh ${admin.name} dan segera didisposisikan ke instansi penanganan.`, m.id);
       }
-      await NotificationService.send(tx, await NotificationService.sectorOperators(tx, incident.policeSectorId), title,
+      await NotificationService.send(tx, await NotificationService.sectorAdmins(tx, incident.policeSectorId), title,
         `Laporan di wilayah Anda sudah diverifikasi oleh ${admin.name}.`, incident.primaryReportId);
       return incident;
     });
@@ -53,7 +53,7 @@ export const VerificationService = {
     return { message: "Laporan diverifikasi", report: { id: result.primaryReportId, reportNumber: result.primaryReportNumber, status: "VERIFIED", statusLabel: STATUS_LABELS.VERIFIED } };
   },
 
-  /** UC-07 alternate 1a: permintaan cek lapangan ke Operator Polsek, tanpa mengubah status. */
+  /** UC-07 alternate 1a: permintaan cek lapangan ke Admin Polsek, tanpa mengubah status. */
   async requestFieldCheck(admin: Viewer, reportId: string, body: Record<string, unknown>) {
     const note = typeof body.note === "string" ? body.note.trim() : "";
     if (!note) throw validationError({ note: "Catatan cek lapangan wajib diisi" });
@@ -64,13 +64,13 @@ export const VerificationService = {
       await StatusHistoryRepository.record(tx, {
         reportId: incident.primaryReportId, type: "ACTIVITY", status: null, activity: "FIELD_CHECK_REQUESTED", actorId: admin.id, note,
       });
-      const notified = await NotificationService.send(tx, await NotificationService.sectorOperators(tx, incident.policeSectorId),
+      const notified = await NotificationService.send(tx, await NotificationService.sectorAdmins(tx, incident.policeSectorId),
         `Mohon cek lapangan laporan ${incident.primaryReportNumber}`, note, incident.primaryReportId);
       return { incident, notified };
     });
     return {
-      message: result.notified > 0 ? "Permintaan cek lapangan dikirim ke Operator Polsek" : "Permintaan cek lapangan dicatat; Polsek belum ditentukan",
-      notifiedOperators: result.notified,
+      message: result.notified > 0 ? "Permintaan cek lapangan dikirim ke Admin Polsek" : "Permintaan cek lapangan dicatat; Polsek belum ditentukan",
+      notifiedSectorAdmins: result.notified,
     };
   },
 };

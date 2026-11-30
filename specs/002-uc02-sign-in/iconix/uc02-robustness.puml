@@ -1,14 +1,14 @@
 @startuml
 left to right direction
 title Robustness Diagram UC-02 Masuk ke Sistem
-actor "Admin Polres, Operator Polsek, Petugas Instansi" as ptg
+actor "Admin Polres, Admin Polsek (web); Petugas Polres, Petugas Instansi (Android)" as ptg
 actor "Warga" as wrg
 boundary "Halaman Masuk (web)" as bWeb
 boundary "Layar Masuk (Android)" as bAnd
 control "Normalkan nomor HP dan cari Pengguna" as cCari
 control "Cocokkan kata sandi" as cSandi
 control "Periksa akun aktif" as cAktif
-control "Periksa kanal sesuai peran (Warga hanya Android)" as cKanal
+control "Periksa kanal sesuai peran (web: Admin Polres, Admin Polsek; Android: Warga, Petugas Polres, Petugas Instansi)" as cKanal
 control "Buat token sesi berisi peran" as cToken
 control "Arahkan sesuai peran" as cArah
 control "Tampilkan 'Nomor HP atau kata sandi salah' [3a]" as cErrSalah

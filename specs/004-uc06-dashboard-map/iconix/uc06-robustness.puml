@@ -2,10 +2,10 @@
 left to right direction
 title Robustness Diagram UC-06 Melihat Daftar dan Peta Laporan
 actor "Admin Polres" as adm
-actor "Operator Polsek" as ops
+actor "Admin Polsek" as ops
 boundary "Dasbor Laporan (daftar + peta Leaflet/OSM)" as bDasbor
 boundary "Halaman Detail Laporan" as bDetail
-control "Tentukan cakupan sesuai peran (Operator: Polsek-nya saja) [1a]" as cPeran
+control "Tentukan cakupan sesuai peran (Admin Polsek: Polsek-nya saja) [1a]" as cPeran
 control "Ambil Kejadian, laporan utama, dan jumlah laporan ganda" as cKejadian
 control "Terapkan saringan status, kecamatan/Polsek, tanggal" as cSaring
 control "Beri warna penanda peta sesuai status" as cWarna

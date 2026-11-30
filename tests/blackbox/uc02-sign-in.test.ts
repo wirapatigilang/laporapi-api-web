@@ -1,6 +1,6 @@
 // Uji Black Box UC-02 Masuk ke Sistem, lapis API (spec: specs/002-uc02-sign-in/spec.md)
 import { describe, expect, test } from "bun:test";
-import { api, db, newCitizen, signTestToken } from "./helpers";
+import { api, db, newCitizen, SEED, SEED_PASSWORD, signTestToken } from "./helpers";
 
 describe("UC-02 Masuk ke Sistem (API)", () => {
   test("UJ-02.03 Warga masuk dengan kanal android → 200, token berperan CITIZEN", async () => {
@@ -54,5 +54,34 @@ describe("UC-02 Masuk ke Sistem (API)", () => {
     const right = await api("POST", "/api/auth/login", { phoneNumber: r.phoneNumber, password: r.password, channel: "android" });
     expect(right.status).toBe(403);
     expect(right.body.error.message).toBe("Akun Anda tidak aktif, hubungi Admin Polres");
+  });
+
+  test("UJ-02.17 tabel keputusan kanal (requirement mobile v0.7): admin hanya web; Warga, Petugas Polres, Petugas Instansi hanya android", async () => {
+    const login = (phoneNumber: string, channel: string) => api("POST", "/api/auth/login", { phoneNumber, password: SEED_PASSWORD, channel });
+    const cases: [string, string, number, string][] = [
+      [SEED.admin, "web", 200, "ADMIN"],
+      [SEED.sectorAdmin, "web", 200, "SECTOR_ADMIN"],
+      [SEED.policeOfficer, "android", 200, "POLICE_OFFICER"],
+      [SEED.officer, "android", 200, "AGENCY_OFFICER"],
+      [SEED.sectorPersonnel, "android", 200, "AGENCY_OFFICER"],
+    ];
+    for (const [phone, channel, code, role] of cases) {
+      const res = await login(phone, channel);
+      expect(res.status).toBe(code);
+      expect(res.body.user.role).toBe(role);
+    }
+    for (const phone of [SEED.admin, SEED.sectorAdmin]) {
+      const res = await login(phone, "android");
+      expect(res.status).toBe(403);
+      expect(res.body.error.message).toBe("Akun admin hanya dapat dipakai di aplikasi web");
+    }
+    for (const phone of [SEED.policeOfficer, SEED.officer, SEED.sectorPersonnel]) {
+      const res = await login(phone, "web");
+      expect(res.status).toBe(403);
+      expect(res.body.error.message).toBe("Akun ini hanya dapat dipakai di aplikasi Android");
+    }
+    const personnel = await login(SEED.sectorPersonnel, "android");
+    expect(personnel.body.user.policeSector.name).toBe("Polsek Sekadau Hilir");
+    expect(personnel.body.user.agency).toBeNull();
   });
 });

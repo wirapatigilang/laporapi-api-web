@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info: { title: Lapor Api — UC-10 Mendisposisikan Laporan dan Menugaskan Petugas Polres, version: 2.0.0 }
+# Versi 2.0.0 (2026-11-30): POST /api/reports/{id}/dispatches dihapus (requirement mobile v0.7 + BPMN to-be).
+paths:
+  /api/agencies:
+    get:
+      summary: Daftar Instansi penerima disposisi — Admin Polres
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "{ agencies: [{ id, name, type }] }" }
+        "403": { description: Bukan Admin Polres }
+  /api/police-officers:
+    get:
+      summary: Petugas Polres aktif beserta jumlah tugas aktif — Admin Polres
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "{ officers: [{ id, name, phoneNumber, activeAssignments }] }" }
+        "403": { description: Bukan Admin Polres }
+  /api/reports/{id}/disposition:
+    post:
+      summary: Disposisi ke seluruh Instansi + menugaskan satu Petugas Polres (status Petugas Ditugaskan) — Admin Polres
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [policeOfficerId], properties: { policeOfficerId: { type: string, format: uuid }, note: { type: string, maxLength: 500 } } }
+      responses:
+        "201":
+          description: Tercatat
+          content:
+            application/json:
+              example: { message: "Laporan didisposisikan ke 3 instansi dan ditugaskan kepada Petugas Polres Sekadau", report: { id: "…", status: ASSIGNED, statusLabel: Petugas Ditugaskan }, policeOfficer: { id: "…", name: Petugas Polres Sekadau }, dispositions: [{ id: "…", agency: { id: "…", name: BPBD Kabupaten Sekadau }, dispatchedAt: "…", dispatchedBy: Admin Polres Sekadau, note: null }] }
+        "403": { description: Bukan Admin Polres }
+        "404": { description: Laporan tidak ditemukan }
+        "409": { description: "INVALID_STATUS — 'Laporan harus diverifikasi lebih dahulu' / 'Laporan berstatus X; disposisi hanya untuk Laporan Diverifikasi'" }
+        "422": { description: "fields.policeOfficerId 'Pilih Petugas Polres yang ditugaskan' / 'Petugas Polres tidak dikenal' / 'Pilih Petugas Polres yang aktif'" }
+  /api/assignments:
+    get:
+      summary: Daftar tugas Petugas Polres dan Petugas Instansi (aplikasi Android, FR-20)
+      security: [{ bearer: [] }]
+      parameters: [{ name: status, in: query, required: false, schema: { type: string } }]
+      responses:
+        "200":
+          description: Kejadian yang ditugaskan atau didisposisikan
+          content:
+            application/json:
+              example: { assignments: [{ reportId: "…", reportNumber: LA-0012, incidentId: "…", status: ASSIGNED, statusLabel: Petugas Ditugaskan, priority: EMERGENCY, priorityLabel: Darurat, latitude: 0.17, longitude: 110.93, district: { name: Sekadau Hilir }, reportedAt: "…", source: POLICE_OFFICER, assignedAt: "…", withdrawn: false, withdrawnAt: null, canUpdateStatus: true }] }
+        "403": { description: Bukan Petugas Polres atau Petugas Instansi }
+  /api/reports/{id}:
+    get:
+      summary: (perubahan tambahan) petugas — dispositions[], policeOfficer; Warga — handlingOfficer { name }, handlingAgencies [{ name }]
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer } }

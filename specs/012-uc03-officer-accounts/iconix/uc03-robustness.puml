@@ -7,7 +7,7 @@ boundary "Formulir Akun" as bForm
 boundary "Dialog Konfirmasi Nonaktif" as bKonf
 control "Tampilkan daftar akun petugas" as cDaftar
 control "Periksa kelengkapan data" as cLengkap
-control "Periksa Polsek/Instansi sesuai peran [2c]" as cRelasi
+control "Periksa satuan sesuai peran (Admin Polsek: Polsek; Petugas Polres: tanpa satuan; Petugas Instansi: Instansi atau Polsek) [2c]" as cRelasi
 control "Periksa nomor HP belum dipakai" as cUnik
 control "Buat kata sandi awal dan simpan Pengguna" as cSimpan
 control "Tampilkan kata sandi awal satu kali kepada Admin" as cSandiAwal

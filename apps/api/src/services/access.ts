@@ -29,16 +29,41 @@ export async function canView(viewer: Viewer, report: { id: string; reporterId: 
   switch (viewer.role) {
     case "ADMIN":
       return true;
-    case "SECTOR_OPERATOR":
+    case "SECTOR_ADMIN":
       return !!report.policeSectorId && report.policeSectorId === viewer.policeSectorId;
     case "CITIZEN":
       return report.reporterId === viewer.id;
+    case "POLICE_OFFICER":
+      return isAssigned(report.incidentId, viewer.id);
     case "AGENCY_OFFICER":
-      return isDispatchedToAgency(report.incidentId, viewer.agencyId);
+      return canOfficerSee(viewer, report.incidentId, report.policeSectorId);
   }
 }
 
-/** Petugas Instansi: laporan utama Kejadian sudah diteruskan ke Instansinya (UC-10). */
+/** Petugas (Petugas Polres atau personel Polsek) tercatat pada Penugasan Kejadian. */
+export async function isAssigned(incidentId: string, officerId: string): Promise<boolean> {
+  const rows = await sql`SELECT 1 FROM assignments WHERE incident_id = ${incidentId} AND officer_id = ${officerId} LIMIT 1`;
+  return rows.length > 0;
+}
+
+/** Kejadian sudah didisposisikan Admin Polres (UC-10). */
+export async function hasDisposition(incidentId: string): Promise<boolean> {
+  const rows = await sql`SELECT 1 FROM dispatches d JOIN incidents i ON i.primary_report_id = d.report_id WHERE i.id = ${incidentId} LIMIT 1`;
+  return rows.length > 0;
+}
+
+/**
+ * Petugas Instansi: Kejadian yang didisposisikan ke instansinya. Personel Polsek (Petugas Instansi bersatuan Polsek)
+ * juga melihat Kejadian tempat ia ditugaskan Admin Polsek, dan Kejadian di wilayah Polseknya yang sudah didisposisikan.
+ */
+export async function canOfficerSee(viewer: Viewer, incidentId: string, policeSectorId: string | null): Promise<boolean> {
+  if (viewer.agencyId) return isDispatchedToAgency(incidentId, viewer.agencyId);
+  if (!viewer.policeSectorId) return false;
+  if (await isAssigned(incidentId, viewer.id)) return true;
+  return policeSectorId === viewer.policeSectorId && (await hasDisposition(incidentId));
+}
+
+/** Laporan utama Kejadian sudah didisposisikan ke Instansi ini (UC-10). */
 export async function isDispatchedToAgency(incidentId: string, agencyId: string | null): Promise<boolean> {
   if (!agencyId) return false;
   const rows = await sql`SELECT 1 FROM dispatches d JOIN incidents i ON i.primary_report_id = d.report_id

@@ -14,11 +14,13 @@ describe("UC-02 Masuk ke Sistem (web)", () => {
     expect(await page.getByTestId("user-role").innerText()).toContain("Admin Polres");
   });
 
-  test("UJ-02.02 Petugas Instansi masuk → Dasbor Laporan dengan nama Instansi", async () => {
-    const page = await openPage();
-    await signIn(page, SEED.officer, SEED_PASSWORD);
-    expect(new URL(page.url()).pathname).toBe("/dashboard");
-    expect(await page.getByTestId("scope-note").innerText()).toContain("BPBD Kabupaten Sekadau");
+  test("UJ-02.02 Petugas Instansi atau Petugas Polres masuk ke web → ditolak (aplikasi mobile hanya untuk petugas)", async () => {
+    for (const phone of [SEED.officer, SEED.policeOfficer]) {
+      const page = await openPage();
+      await signIn(page, phone, SEED_PASSWORD);
+      expect(new URL(page.url()).pathname).toBe("/login");
+      expect(await page.getByTestId("login-error").innerText()).toBe("Akun ini hanya dapat dipakai di aplikasi Android");
+    }
   });
 
   test("UJ-02.04 kata sandi salah → pesan umum", async () => {
@@ -48,14 +50,15 @@ describe("UC-02 Masuk ke Sistem (web)", () => {
     const page = await openPage();
     await signIn(page, r.phoneNumber, r.password);
     expect(new URL(page.url()).pathname).toBe("/login");
-    expect(await page.getByTestId("login-error").innerText()).toBe("Akun warga hanya dapat dipakai di aplikasi Android");
+    expect(await page.getByTestId("login-error").innerText()).toBe("Akun ini hanya dapat dipakai di aplikasi Android");
   });
 
-  test("UJ-02.09 Operator Polsek masuk dengan nomor HP berawalan +62 → Dasbor Laporan wilayahnya", async () => {
+  test("UJ-02.09 Admin Polsek masuk dengan nomor HP berawalan +62 → Dasbor Laporan wilayahnya", async () => {
     const page = await openPage();
-    await signIn(page, "+62" + SEED.operator.slice(1), SEED_PASSWORD);
+    await signIn(page, "+62" + SEED.sectorAdmin.slice(1), SEED_PASSWORD);
     expect(new URL(page.url()).pathname).toBe("/dashboard");
     expect(await page.getByTestId("scope-note").innerText()).toContain("Polsek Sekadau Hilir");
+    expect(await page.getByTestId("user-role").innerText()).toContain("Admin Polsek");
   });
 
   test("UJ-02.12 sesi web dengan token kedaluwarsa → kembali ke Halaman Masuk dengan pesan", async () => {

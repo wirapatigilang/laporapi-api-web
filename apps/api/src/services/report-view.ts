@@ -19,11 +19,19 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
+/** Dasbor web hanya untuk Admin Polres (semua) dan Admin Polsek (wilayahnya). Petugas memakai `GET /api/assignments`. */
 export function scopeFor(viewer: Viewer): IncidentScope {
   if (viewer.role === "ADMIN") return {};
-  if (viewer.role === "SECTOR_OPERATOR") return { policeSectorId: viewer.policeSectorId };
-  if (viewer.role === "AGENCY_OFFICER") return viewer.agencyId ? { agencyId: viewer.agencyId } : { none: true };
+  if (viewer.role === "SECTOR_ADMIN") return { policeSectorId: viewer.policeSectorId };
   return { none: true };
+}
+
+/** Pekerjaan sebelum data dibaca (penutupan otomatis 3 hari, UC-13), didaftarkan oleh ClosureService. */
+type BeforeRead = () => Promise<unknown>;
+const beforeReads: BeforeRead[] = [];
+export const registerBeforeRead = (fn: BeforeRead) => beforeReads.push(fn);
+export async function runBeforeRead() {
+  for (const fn of beforeReads) await fn();
 }
 
 export function parseIncidentFilter(q: Record<string, string | undefined>): IncidentFilter {
@@ -66,13 +74,14 @@ export function toIncidentItem(row: IncidentRow, extra: Record<string, unknown> 
     policeSector: row.policeSectorId ? { id: row.policeSectorId, name: row.policeSectorName } : null,
     duplicateCount: row.duplicateCount,
     hasLocationMismatch: row.hasLocationMismatch,
+    priority: row.priority,
     ...extra,
   };
 }
 
 export type IncidentItem = ReturnType<typeof toIncidentItem>;
 
-/** Penambah data per Kejadian dari iterasi berikutnya (siaga Polsek, belum direspons). */
+/** Penambah data per Kejadian dari iterasi berikutnya (label prioritas, personel Polsek dikerahkan). */
 type Enricher = (viewer: Viewer, rows: IncidentRow[]) => Promise<Map<string, Record<string, unknown>>>;
 const enrichers: Enricher[] = [];
 export const registerIncidentEnricher = (e: Enricher) => enrichers.push(e);
@@ -84,6 +93,7 @@ async function enrich(viewer: Viewer, rows: IncidentRow[]): Promise<IncidentItem
 
 export async function listIncidents(viewer: Viewer, filter: IncidentFilter): Promise<IncidentItem[]> {
   if (viewer.role === "CITIZEN") throw forbidden();
+  await runBeforeRead();
   return enrich(viewer, await IncidentQueries.list(filter, scopeFor(viewer)));
 }
 
@@ -126,13 +136,14 @@ export async function historyOf(reportId: string): Promise<HistoryEntry[]> {
   }));
 }
 
-/** Penambah isi detail dari iterasi berikutnya (alasan penolakan, Penerusan, siaga Polsek). */
+/** Penambah isi detail dari iterasi berikutnya (alasan penolakan, prioritas, disposisi, penugasan, batas penutupan). */
 type DetailExtender = (viewer: Viewer, report: ReportRow) => Promise<Record<string, unknown>>;
 const extenders: DetailExtender[] = [];
 export const registerDetailExtender = (e: DetailExtender) => extenders.push(e);
 
 /** UC-06 langkah 4: detail untuk petugas. */
 export async function getDetail(viewer: Viewer, id: string) {
+  await runBeforeRead();
   const report = await findViewableReport(viewer, id);
   if (viewer.role === "CITIZEN") return citizenDetail(report); // UC-05 langkah 3
   const [reporter] = await sql`SELECT name, phone_number AS "phoneNumber" FROM users WHERE id = ${report.reporterId}`;
@@ -141,7 +152,8 @@ export async function getDetail(viewer: Viewer, id: string) {
     FROM reports r JOIN users u ON u.id = r.reporter_id
     WHERE r.incident_id = ${report.incidentId} AND r.id <> ${report.id}
     ORDER BY r.received_at`;
-  const showPhone = viewer.role === "ADMIN" || viewer.role === "SECTOR_OPERATOR"; // NFR-03
+  // NFR-09 mobile: nomor HP pelapor hanya untuk pihak yang perlu menghubungi pelapor.
+  const showPhone = viewer.role === "ADMIN" || viewer.role === "SECTOR_ADMIN" || viewer.role === "POLICE_OFFICER";
   const [incident] = await sql`SELECT is_open AS "isOpen", opened_at AS "openedAt", closed_at AS "closedAt" FROM incidents WHERE id = ${report.incidentId}`;
   const isPrimary = report.primaryReportId === report.id;
   const hotspots = await FirmsClient.hintFor({ latitude: report.latitude, longitude: report.longitude });

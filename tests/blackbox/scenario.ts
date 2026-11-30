@@ -38,8 +38,10 @@ export async function incidentWithDuplicates(duplicates: number, at: Point = fre
 
 export const tokens = {
   admin: () => loginAs(SEED.admin),
-  operator: () => loginAs(SEED.operator),
-  officer: () => loginAs(SEED.officer),
+  sectorAdmin: () => loginAs(SEED.sectorAdmin),
+  officer: () => loginAs(SEED.officer, "android"),
+  policeOfficer: () => loginAs(SEED.policeOfficer, "android"),
+  sectorPersonnel: () => loginAs(SEED.sectorPersonnel, "android"),
 };
 
 /** Notifikasi milik pemegang token untuk Laporan tertentu. */
@@ -59,14 +61,33 @@ export async function agencyId(namePart: string): Promise<string> {
   return row.id;
 }
 
-/** Akun Petugas Instansi uji (dibuat langsung di basis data uji sebelum UC-03; lalu lewat API). */
+/** Akun Petugas Instansi uji (dibuat langsung di basis data uji sebagai kondisi awal). */
 export async function newOfficer(agencyNamePart: string, name = `Petugas ${agencyNamePart}`) {
   const phone = uniquePhone();
   const hash = await Bun.password.hash(SEED_PASSWORD);
   const [user] = await db`INSERT INTO users (name, phone_number, password_hash, role, agency_id)
     VALUES (${name}, ${phone}, ${hash}, 'AGENCY_OFFICER', ${await agencyId(agencyNamePart)}) RETURNING id`;
-  return { id: user.id as string, name, phoneNumber: phone, token: await loginAs(phone) };
+  return { id: user.id as string, name, phoneNumber: phone, token: await loginAs(phone, "android") };
 }
+
+/** Akun Petugas Polres uji. */
+export async function newPoliceOfficer(name = "Petugas Polres Uji") {
+  const phone = uniquePhone();
+  const hash = await Bun.password.hash(SEED_PASSWORD);
+  const [user] = await db`INSERT INTO users (name, phone_number, password_hash, role) VALUES (${name}, ${phone}, ${hash}, 'POLICE_OFFICER') RETURNING id`;
+  return { id: user.id as string, name, phoneNumber: phone, token: await loginAs(phone, "android") };
+}
+
+/** Akun personel Polsek uji (Petugas Instansi bersatuan Polsek). */
+export async function newSectorPersonnel(sectorName = "Polsek Sekadau Hilir", name = "Personel Polsek Uji") {
+  const phone = uniquePhone();
+  const hash = await Bun.password.hash(SEED_PASSWORD);
+  const [user] = await db`INSERT INTO users (name, phone_number, password_hash, role, police_sector_id)
+    VALUES (${name}, ${phone}, ${hash}, 'AGENCY_OFFICER', (SELECT id FROM police_sectors WHERE name = ${sectorName})) RETURNING id`;
+  return { id: user.id as string, name, phoneNumber: phone, token: await loginAs(phone, "android") };
+}
+
+export const userId = async (phone: string) => (await db`SELECT id FROM users WHERE phone_number = ${phone}`)[0].id as string;
 
 /** Laporan sampai berstatus Laporan Diverifikasi (UC-04 → UC-07). */
 export async function verifiedReport(citizen: Citizen, adminToken: string, opts: Parameters<typeof submitReport>[1] = {}) {
@@ -76,8 +97,29 @@ export async function verifiedReport(citizen: Citizen, adminToken: string, opts:
   return report;
 }
 
-/** Laporan diteruskan ke Instansi (UC-10). */
-export async function dispatchTo(reportId: string, agencyNameParts: string[], adminToken: string, note?: string) {
-  const agencyIds = await Promise.all(agencyNameParts.map(agencyId));
-  return api("POST", `/api/reports/${reportId}/dispatches`, { agencyIds, note }, adminToken);
+/** Laporan didisposisikan ke seluruh instansi dan ditugaskan ke Petugas Polres (UC-10); bawaan: Petugas Polres seed. */
+export async function dispose(reportId: string, adminToken: string, policeOfficerId?: string, note?: string) {
+  return api("POST", `/api/reports/${reportId}/disposition`, { policeOfficerId: policeOfficerId ?? (await userId(SEED.policeOfficer)), note }, adminToken);
+}
+
+/** Laporan sampai Petugas Ditugaskan (UC-04 → UC-07 → UC-10). */
+export async function assignedReport(citizen: Citizen, adminToken: string, policeOfficerId?: string, opts: Parameters<typeof submitReport>[1] = {}) {
+  const report = await verifiedReport(citizen, adminToken, opts);
+  const res = await dispose(report.id, adminToken, policeOfficerId);
+  if (res.status !== 201) throw new Error(`Gagal mendisposisikan laporan uji: ${res.status} ${JSON.stringify(res.body)}`);
+  return report;
+}
+
+/** Laporan sampai Penanganan Berlangsung (UC-11) lalu Penanganan Selesai (UC-12) oleh Petugas Polres pemegang token. */
+export async function inProgressReport(citizen: Citizen, adminToken: string, police: { id: string; token: string }, opts: Parameters<typeof submitReport>[1] = {}) {
+  const report = await assignedReport(citizen, adminToken, police.id, opts);
+  const res = await api("POST", `/api/reports/${report.id}/status`, { nextStatus: "IN_PROGRESS" }, police.token);
+  if (res.status !== 200) throw new Error(`Gagal memulai penanganan uji: ${res.status} ${JSON.stringify(res.body)}`);
+  return report;
+}
+export async function resolvedReport(citizen: Citizen, adminToken: string, police: { id: string; token: string }, opts: Parameters<typeof submitReport>[1] = {}) {
+  const report = await inProgressReport(citizen, adminToken, police, opts);
+  const res = await api("POST", `/api/reports/${report.id}/resolve`, {}, police.token);
+  if (res.status !== 200) throw new Error(`Gagal menyelesaikan penanganan uji: ${res.status} ${JSON.stringify(res.body)}`);
+  return report;
 }
