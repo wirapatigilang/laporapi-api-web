@@ -2,7 +2,7 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import LeafletMap, { type MapPoint } from '#lib/components/LeafletMap.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { formatCoord, formatDateTime, formatMeters, STATUS_COLORS, type ReportStatus } from '#lib/status.js';
+	import { formatCoord, formatDateTime, formatMeters, STATUS_COLORS, STATUS_LABELS, type ReportStatus } from '#lib/status.js';
 	import { ROLE_LABELS } from '#lib/roles.js';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
@@ -41,6 +41,27 @@
 		pendingPriority = p;
 		confirming = 'priority';
 	};
+	// Rel status pada dialog konfirmasi: alur utama tanpa cabang Ditolak.
+	const RAIL: { status: ReportStatus; short: string }[] = [
+		{ status: 'RECEIVED', short: 'Diterima' },
+		{ status: 'VERIFIED', short: 'Diverifikasi' },
+		{ status: 'ASSIGNED', short: 'Ditugaskan' },
+		{ status: 'IN_PROGRESS', short: 'Berlangsung' },
+		{ status: 'RESOLVED', short: 'Selesai' },
+		{ status: 'CLOSED', short: 'Ditutup' }
+	];
+	const railIndex = $derived(RAIL.findIndex((x) => x.status === r.status));
+
+	// Riwayat Status bergaya buku catatan: dikelompokkan per hari (WIB), jam di kolom kiri.
+	const dayFmt = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+	const timeFmt = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false });
+	const dayOf = (v: string) => dayFmt.format(new Date(v));
+	const timeOf = (v: string) => timeFmt.format(new Date(v)).replace(':', '.');
+	const statusCount = $derived(r.history.filter((e: { type: string }) => e.type === 'STATUS').length);
+	const closeOnEscape = (ev: KeyboardEvent) => {
+		if (ev.key === 'Escape' && confirming && !busy) confirming = null;
+	};
+
 	let showPhone = $state(false);
 	let showFieldCheck = $state(false);
 	let busy = $state(false);
@@ -82,6 +103,7 @@
 
 <svelte:head><title>{r.reportNumber} · Lapor Api</title></svelte:head>
 
+<svelte:window onkeydown={closeOnEscape} />
 <AppHeader user={data.user} />
 
 <main class="content">
@@ -160,10 +182,22 @@
 	{/if}
 
 	{#snippet transition(next: 'VERIFIED' | 'REJECTED' | 'ASSIGNED')}
-		<div class="transition" data-testid="status-transition" aria-label="Perubahan status">
-			<div><small>Status sekarang</small><StatusBadge status={r.status} /></div>
-			<span class="arrow" aria-hidden="true">→</span>
-			<div><small>Status baru</small><StatusBadge status={next} /></div>
+		{@const nextIndex = RAIL.findIndex((x) => x.status === next)}
+		<div class="shift" class:branch={next === 'REJECTED'} data-testid="status-transition" aria-label="Perubahan status">
+			<div class="shift-pair">
+				<span class="shift-from"><small>Sekarang</small>{STATUS_LABELS[r.status as ReportStatus]}</span>
+				<span class="shift-arrow" aria-hidden="true"></span>
+				<span class="shift-to"><small>Menjadi</small>{STATUS_LABELS[next]}</span>
+			</div>
+			{#if next === 'REJECTED'}
+				<p class="shift-final">Status akhir. Laporan keluar dari alur penanganan dan tidak dapat dibuka kembali.</p>
+			{:else}
+				<ol class="rail" aria-hidden="true">
+					{#each RAIL as step, k}
+						<li class:done={k < railIndex} class:now={k === railIndex} class:next={k === nextIndex}><span class="rail-tick"></span><span class="rail-label">{step.short}</span></li>
+					{/each}
+				</ol>
+			{/if}
 		</div>
 	{/snippet}
 
@@ -171,9 +205,9 @@
 		{@const fields = form?.action === 'reject' ? (form?.fields ?? {}) : {}}
 		{@const values = form?.action === 'reject' ? ((form as any)?.values ?? {}) : {}}
 		<div class="backdrop" role="presentation">
-			<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="reject-title" data-testid="reject-dialog">
-				<p class="eyebrow danger-text">Ubah status</p>
-				<h2 id="reject-title">Tolak laporan {r.reportNumber}?</h2>
+			<div class="dialog danger" role="dialog" aria-modal="true" aria-labelledby="reject-title" data-testid="reject-dialog">
+				<p class="eyebrow"><span>Ubah status</span><span class="eyebrow-ref">{r.reportNumber}</span></p>
+				<h2 id="reject-title">Tolak laporan ini?</h2>
 				{@render transition('REJECTED')}
 				<form method="POST" action="?/reject" use:enhance={submitting} class="stack">
 					<fieldset class="reasons">
@@ -186,11 +220,11 @@
 					<label for="reject-note">Catatan tambahan <small class="muted">(wajib untuk alasan Lainnya)</small></label>
 					<textarea id="reject-note" name="note" rows="3" maxlength="500">{values.note ?? ''}</textarea>
 					{#if fields.note}<small class="field-error" data-testid="reject-note-error">{fields.note}</small>{/if}
-					<ul class="effects">
+					<ol class="effects" aria-label="Setelah dikonfirmasi">
 						<li>Laporan{dupNote} berstatus <strong>Laporan Ditolak</strong> dan tiket kejadian ditutup. Status ini tidak dapat diubah lagi.</li>
 						<li>Warga menerima notifikasi beserta alasan penolakan.</li>
 						<li>Admin Polsek diberi tahu{activePersonnel.length ? ` dan diminta menarik ${activePersonnel.length} personel Polsek yang dikerahkan` : ''}.</li>
-					</ul>
+					</ol>
 					<div class="buttons end">
 						<button type="button" class="ghost" data-testid="reject-cancel" onclick={() => (confirming = null)}>Batal</button>
 						<button type="submit" class="danger-solid" data-testid="reject-submit" disabled={busy}>Ya, tolak laporan</button>
@@ -204,8 +238,8 @@
 		{@const fields = form?.action === 'dispose' ? (form?.fields ?? {}) : {}}
 		<div class="backdrop" role="presentation">
 			<div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dispose-title" data-testid="dispose-dialog">
-				<p class="eyebrow">Ubah status</p>
-				<h2 id="dispose-title">Disposisikan laporan {r.reportNumber} dan tugaskan Petugas Polres</h2>
+				<p class="eyebrow"><span>Ubah status</span><span class="eyebrow-ref">{r.reportNumber}</span></p>
+				<h2 id="dispose-title">Disposisikan dan tugaskan Petugas Polres</h2>
 				{@render transition('ASSIGNED')}
 				<form method="POST" action="?/dispose" use:enhance={submitting} class="stack">
 					<span class="legend-title">Disposisi ke seluruh instansi ({data.agencies.length}{r.policeSector ? ' + personel Polsek wilayah' : ''})</span>
@@ -229,12 +263,12 @@
 					{#if fields.policeOfficerId}<small class="field-error" data-testid="police-officer-error">{fields.policeOfficerId}</small>{/if}
 					<label for="dispose-note">Catatan untuk petugas <small class="muted">(opsional)</small></label>
 					<textarea id="dispose-note" name="note" rows="2" maxlength="500" placeholder="Contoh: akses lewat jalan desa, lahan gambut"></textarea>
-					<ul class="effects">
+					<ol class="effects" aria-label="Setelah dikonfirmasi">
 						<li>Laporan{dupNote} berstatus <strong>Petugas Ditugaskan</strong>.</li>
 						<li>Seluruh Petugas Instansi{r.policeSector ? ` dan personel ${r.policeSector.name}` : ''} menerima notifikasi disposisi.</li>
 						<li>Petugas Polres terpilih menerima notifikasi penugasan dan memperbarui status dari aplikasi Android.</li>
 						<li>Warga menerima notifikasi bahwa petugas sudah ditugaskan.</li>
-					</ul>
+					</ol>
 					<div class="buttons end">
 						<button type="button" class="ghost" data-testid="dispose-cancel" onclick={() => (confirming = null)}>Batal</button>
 						<button type="submit" class="primary" data-testid="dispose-submit" disabled={busy}>Ya, disposisikan dan tugaskan</button>
@@ -247,17 +281,17 @@
 	{#if confirming === 'verify'}
 		<div class="backdrop" role="presentation">
 			<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="verify-title" data-testid="confirm-dialog">
-				<p class="eyebrow">Ubah status</p>
-				<h2 id="verify-title">Verifikasi laporan {r.reportNumber}?</h2>
+				<p class="eyebrow"><span>Ubah status</span><span class="eyebrow-ref">{r.reportNumber}</span></p>
+				<h2 id="verify-title">Verifikasi laporan ini?</h2>
 				{@render transition('VERIFIED')}
-				<ul class="effects">
+				<ol class="effects" aria-label="Setelah dikonfirmasi">
 					<li data-testid="verify-priority-note">
 						{#if r.priority}Prioritas dari Admin Polsek: <strong>{r.priority.label}</strong>.{:else}Admin Polsek belum menetapkan prioritas.{/if}
 					</li>
 					<li>Laporan dinyatakan valid berdasarkan foto, lokasi, prioritas, dan petunjuk titik panas.</li>
 					<li>Laporan{dupNote} berstatus <strong>Laporan Diverifikasi</strong>, lalu didisposisikan ke seluruh instansi.</li>
 					<li>Warga dan Admin Polsek menerima notifikasi.</li>
-				</ul>
+				</ol>
 				<form method="POST" action="?/verify" use:enhance={submitting} class="buttons end">
 					<button type="button" class="ghost" data-testid="confirm-cancel" onclick={() => (confirming = null)}>Batal</button>
 					<button type="submit" class="primary" data-testid="confirm-yes" disabled={busy}>Ya, verifikasi</button>
@@ -269,17 +303,17 @@
 	{#if confirming === 'priority'}
 		<div class="backdrop" role="presentation">
 			<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="priority-title" data-testid="priority-dialog">
-				<p class="eyebrow">Prioritas kejadian</p>
-				<h2 id="priority-title">Tetapkan prioritas {pendingPriority === 'EMERGENCY' ? 'Darurat' : 'Tidak Darurat'} untuk laporan {r.reportNumber}?</h2>
+				<p class="eyebrow"><span>Prioritas kejadian</span><span class="eyebrow-ref">{r.reportNumber}</span></p>
+				<h2 id="priority-title">Tetapkan sebagai <em>{pendingPriority === 'EMERGENCY' ? 'Darurat' : 'Tidak Darurat'}</em>?</h2>
 				<form method="POST" action="?/priority" use:enhance={submitting} class="stack">
 					<input type="hidden" name="priority" value={pendingPriority} />
 					<label for="priority-note">Catatan <small class="muted">(opsional)</small></label>
 					<textarea id="priority-note" name="note" rows="2" maxlength="500" placeholder="Contoh: api dekat permukiman"></textarea>
-					<ul class="effects">
+					<ol class="effects" aria-label="Setelah dikonfirmasi">
 						<li>Status tetap <strong>{r.statusLabel}</strong>. Prioritas menjadi bahan pertimbangan Admin Polres saat verifikasi.</li>
 						{#if pendingPriority === 'EMERGENCY'}<li>Setelah itu Anda dapat menugaskan personel Polsek ke lokasi sebelum verifikasi.</li>{/if}
 						<li>Admin Polres menerima notifikasi.</li>
-					</ul>
+					</ol>
 					<div class="buttons end">
 						<button type="button" class="ghost" data-testid="priority-cancel" onclick={() => (confirming = null)}>Batal</button>
 						<button type="submit" class="primary" data-testid="priority-yes" disabled={busy}>Ya, tetapkan</button>
@@ -293,8 +327,8 @@
 		{@const fields = form?.action === 'personnel' ? (form?.fields ?? {}) : {}}
 		<div class="backdrop" role="presentation">
 			<div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="personnel-title" data-testid="personnel-dialog">
-				<p class="eyebrow">Kejadian Darurat</p>
-				<h2 id="personnel-title">Tugaskan personel Polsek ke lokasi laporan {r.reportNumber}</h2>
+				<p class="eyebrow"><span>Kejadian Darurat</span><span class="eyebrow-ref">{r.reportNumber}</span></p>
+				<h2 id="personnel-title">Kerahkan personel Polsek ke lokasi</h2>
 				<form method="POST" action="?/personnel" use:enhance={submitting} class="stack">
 					<div class="pick-head">
 						<span id="personnel-legend" class="legend-title">Personel {data.user.policeSector?.name ?? 'Polsek'}</span>
@@ -319,10 +353,10 @@
 					{#if fields.officerIds}<small class="field-error" data-testid="personnel-error">{fields.officerIds}</small>{/if}
 					<label for="personnel-note">Catatan <small class="muted">(opsional)</small></label>
 					<textarea id="personnel-note" name="note" rows="2" maxlength="500"></textarea>
-					<ul class="effects">
+					<ol class="effects" aria-label="Setelah dikonfirmasi">
 						<li>Status tetap <strong>{r.statusLabel}</strong>.</li>
 						<li>Personel terpilih menerima notifikasi penugasan di aplikasi Android. Bila laporan ditolak, personel ditarik.</li>
-					</ul>
+					</ol>
 					<div class="buttons end">
 						<button type="button" class="ghost" data-testid="personnel-cancel" onclick={() => (confirming = null)}>Batal</button>
 						<button type="submit" class="primary" data-testid="personnel-submit" disabled={busy}>
@@ -337,13 +371,15 @@
 	{#if confirming === 'withdraw'}
 		<div class="backdrop" role="presentation">
 			<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="withdraw-title" data-testid="withdraw-dialog">
-				<p class="eyebrow">Laporan ditolak</p>
+				<p class="eyebrow"><span>Laporan ditolak</span><span class="eyebrow-ref">{r.reportNumber}</span></p>
 				<h2 id="withdraw-title">Tarik {activePersonnel.length} personel Polsek dari lokasi?</h2>
 				<form method="POST" action="?/withdraw" use:enhance={submitting} class="stack">
-					<ul class="effects">
+					<ul class="roster">
 						{#each activePersonnel as p}<li>{p.name}</li>{/each}
-						<li>Personel menerima notifikasi penarikan. Status tetap <strong>Laporan Ditolak</strong>.</li>
 					</ul>
+					<ol class="effects" aria-label="Setelah dikonfirmasi">
+						<li>Personel menerima notifikasi penarikan. Status tetap <strong>Laporan Ditolak</strong>.</li>
+					</ol>
 					<div class="buttons end">
 						<button type="button" class="ghost" data-testid="withdraw-cancel" onclick={() => (confirming = null)}>Batal</button>
 						<button type="submit" class="primary" data-testid="withdraw-yes" disabled={busy}>Ya, tarik personel</button>
@@ -458,31 +494,29 @@
 				<p><span data-testid="reporter-name">{r.reporter.name}</span>
 					{#if r.reporter.phoneNumber}· <a href={`tel:${r.reporter.phoneNumber}`} data-testid="reporter-phone">{r.reporter.phoneNumber}</a>{/if}</p>
 			</div>
-		<div class="card" data-testid="history">
-			<div class="history-head">
+		<div class="ledger" data-testid="history">
+			<div class="ledger-head">
 				<h2>Riwayat Status</h2>
-				<span class="muted small-inline">Terbaru di atas</span>
+				<span class="ledger-count">{statusCount} status · {r.history.length - statusCount} kegiatan · terbaru di atas</span>
 			</div>
 			<!-- Urutan DOM tetap kronologis (lama → baru); tampilan dibalik agar yang terbaru di atas. -->
-			<ol class="timeline">
+			<ol class="ledger-list">
 				{#each r.history as e, i}
 					{@const isStatus = e.type === 'STATUS'}
 					{@const isCurrent = isStatus && i === lastStatusIndex}
-					<li data-testid="history-item" data-type={e.type} data-activity={e.activity ?? ''} class:is-status={isStatus} class:is-current={isCurrent}>
-						<span class="tl-marker" aria-hidden="true">
-							{#if isStatus}
-								<span class="tl-pill" style={isCurrent ? `background: ${STATUS_COLORS[e.status as ReportStatus] ?? '#e5341a'}` : ''}>{isCurrent ? 'Saat ini' : 'Status'}</span>
-							{:else}
-								<span class="tl-dot"></span>
-							{/if}
-						</span>
-						<div class="tl-body">
-							<strong class="tl-title">{isStatus ? e.statusLabel : (e.activityLabel ?? 'Kegiatan')}</strong>
-							{#if e.note}<p class="tl-note">{e.note}</p>{/if}
-							<span class="tl-meta">
-								{#if e.actorName}<span>{e.actorName}{e.actorRole && ROLE_LABELS[e.actorRole] ? ` (${ROLE_LABELS[e.actorRole]})` : ''}</span><span class="tl-sep" aria-hidden="true">•</span>{/if}
-								<time datetime={e.createdAt}>{formatDateTime(e.createdAt)}</time>
-							</span>
+					{@const day = dayOf(e.createdAt)}
+					{@const showDay = i === r.history.length - 1 || dayOf(r.history[i + 1].createdAt) !== day}
+					<li data-testid="history-item" data-type={e.type} data-activity={e.activity ?? ''} class:is-status={isStatus} class:is-current={isCurrent} style={isStatus ? `--c: ${STATUS_COLORS[e.status as ReportStatus] ?? '#e5341a'}` : undefined}>
+						{#if showDay}<div class="ledger-day">{day}</div>{/if}
+						<div class="ledger-row">
+							<time class="ledger-time" datetime={e.createdAt} title={formatDateTime(e.createdAt)}>{timeOf(e.createdAt)} <span class="ledger-tz">WIB</span></time>
+							<span class="ledger-mark" aria-hidden="true"></span>
+							<div class="ledger-body">
+								{#if isCurrent}<span class="ledger-now">Status saat ini</span>{/if}
+								<strong class="ledger-title">{isStatus ? e.statusLabel : (e.activityLabel ?? 'Kegiatan')}</strong>
+								{#if e.note}<p class="ledger-note">{e.note}</p>{/if}
+								<span class="ledger-actor">{#if e.actorName}{e.actorName}{#if e.actorRole && ROLE_LABELS[e.actorRole]}<span class="ledger-role">{ROLE_LABELS[e.actorRole]}</span>{/if}{:else}Sistem{/if}</span>
+							</div>
 						</div>
 					</li>
 				{/each}
@@ -553,19 +587,6 @@
 	.result { border-radius: 8px; padding: 8px 12px; font-size: 14px; }
 	.result.ok { background: #ebfbee; color: #2b8a3e; }
 	.result.err { background: #fdecea; color: #a1180f; }
-	.backdrop { position: fixed; inset: 0; background: rgba(33, 24, 20, 0.45); display: grid; place-items: center; z-index: 2000; padding: 16px; }
-	.dialog { background: #fff; border-radius: 12px; padding: 20px; max-width: 440px; width: 100%; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
-	.dialog p { font-size: 14px; color: #5b524d; }
-	.dialog { display: grid; gap: 14px; max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; }
-	.dialog.wide { max-width: 600px; }
-	.dialog h2 { font-size: 19px; margin: 0; }
-	.eyebrow { margin: 0 0 -8px; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #c2240f; }
-	.danger-text { color: #c92a2a; }
-	.transition { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #fff6f1; border: 1px solid #f6dccf; }
-	.transition div { display: grid; gap: 4px; }
-	.transition small { font-size: 11px; color: #8a807a; }
-	.arrow { font-size: 18px; color: #c2240f; font-weight: 700; }
-	.effects { margin: 0; padding: 12px 14px 12px 30px; border-radius: 10px; background: #fbf8f6; font-size: 13px; color: #5a4a41; display: grid; gap: 4px; }
 	button.danger-solid { color: #fff; background: #c92a2a; }
 	button.link { background: none; border: 0; padding: 0; color: #c2240f; font-weight: 700; text-decoration: underline; }
 	.pick-head { display: flex; align-items: center; gap: 10px; }
@@ -582,30 +603,114 @@
 	.dispatch-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 	.dispatch-head h2 { margin: 0; }
 	.dispatch-count { font-size: 13px; font-weight: 600; color: #5b524d; }
-	.history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-	.history-head h2 { margin: 0; }
-	.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; position: relative; }
-	.timeline li { position: relative; display: grid; grid-template-columns: 76px 1fr; gap: 12px; padding-bottom: 18px; }
-	/* garis vertikal menyambung antar entri */
-	.timeline li::before { content: ''; position: absolute; left: 37.25px; top: 0; bottom: 0; width: 1.5px; background: #ece3de; }
-	.timeline li:last-child::before { top: 14px; }
-	.timeline li:first-child { padding-bottom: 0; }
-	.timeline li:first-child::before { bottom: calc(100% - 14px); }
-	.tl-marker { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-start; padding-top: 1px; }
-	.tl-pill { display: inline-block; min-width: 54px; text-align: center; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #f4efec; color: #7a6f69; }
-	.is-current .tl-pill { color: #fff; font-weight: 700; }
-	.tl-dot { width: 9px; height: 9px; margin-top: 4px; border-radius: 50%; background: #c9bfba; box-shadow: 0 0 0 4px #fff; }
-	.tl-body { display: grid; gap: 3px; min-width: 0; }
-	.tl-title { font-size: 14px; font-weight: 500; color: #3b302b; }
-	.is-status .tl-title { font-weight: 600; }
-	.is-current .tl-title { font-weight: 700; color: #1f1612; }
-	.tl-note { margin: 0; font-size: 13px; color: #5b524d; }
-	.tl-meta { font-size: 12px; color: #8a807a; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-	.tl-sep { font-size: 8px; }
+	/* ---------- Dialog konfirmasi: lembar perintah, bukan kotak peringatan generik ---------- */
+	.backdrop {
+		position: fixed; inset: 0; z-index: 2000; padding: 16px; display: grid; place-items: center;
+		background:
+			radial-gradient(120% 70% at 50% 110%, rgba(232, 26, 18, 0.28), transparent 60%),
+			rgba(26, 14, 10, 0.62);
+		backdrop-filter: blur(3px) saturate(0.8);
+	}
+	.dialog {
+		--ink: #22140f; --muted: #7a6a60; --rule: #ece2dc; --act: #e5341a; --act-deep: #c2240f;
+		position: relative; width: 100%; max-width: 460px; box-sizing: border-box;
+		max-height: calc(100vh - 32px); overflow-y: auto;
+		display: grid; gap: 18px; padding: 26px 28px 22px;
+		background: #fffdfb; border-radius: 4px 4px 14px 14px;
+		border-top: 5px solid var(--act);
+		box-shadow: 0 2px 0 rgba(255, 255, 255, 0.6) inset, 0 40px 80px -24px rgba(20, 8, 4, 0.7), 0 12px 24px -12px rgba(20, 8, 4, 0.4);
+		font-family: var(--font-isi);
+	}
+	.dialog.danger { --act: #b3200f; --act-deep: #8f1709; }
+	.dialog.wide { max-width: 620px; }
+	.dialog > :global(*), .dialog > form > :global(*) { animation: rise 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+	.dialog > :nth-child(2) { animation-delay: 40ms; }
+	.dialog > :nth-child(3) { animation-delay: 90ms; }
+	.dialog > :nth-child(4), .dialog > form > :nth-child(1) { animation-delay: 140ms; }
+	.dialog > form > :nth-child(n + 2) { animation-delay: 190ms; }
+	@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+	@media (prefers-reduced-motion: reduce) { .dialog > :global(*), .dialog > form > :global(*) { animation: none; } }
+
+	.eyebrow { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--act-deep); }
+	.eyebrow-ref { color: var(--muted); letter-spacing: 0.6px; font-weight: 500; }
+	.dialog h2 { margin: -6px 0 0; font-family: var(--font-judul); font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -0.8px; color: var(--ink); }
+	.dialog h2 :global(em) { font-style: normal; color: var(--act); }
+	.dialog p { font-size: 14px; color: #5b524d; }
+
+	/* perubahan status: sekarang (tipis) → menjadi (tebal) + rel alur */
+	.shift { display: grid; gap: 14px; padding: 14px 0 16px; border-block: 1px solid var(--rule); }
+	.shift-pair { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1.25fr); align-items: end; gap: 10px; }
+	.shift-pair small { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+	.shift-from { font-family: var(--font-judul); font-size: 17px; font-weight: 300; color: var(--muted); line-height: 1.15; }
+	.shift-to { font-family: var(--font-judul); font-size: 21px; font-weight: 800; color: var(--act); line-height: 1.1; letter-spacing: -0.3px; }
+	.shift-arrow { position: relative; height: 2px; margin-bottom: 9px; background: var(--ink); }
+	.shift-arrow::after { content: ''; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--ink); border-right: 0; }
+	.shift-final { margin: 0; font-size: 12.5px !important; color: var(--act-deep) !important; padding-left: 12px; border-left: 2px solid var(--act); }
+	.rail { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+	.rail li { position: relative; display: grid; justify-items: start; gap: 6px; }
+	.rail li::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: var(--rule); }
+	.rail li.done::before, .rail li.now::before { background: var(--ink); }
+	.rail-tick { position: relative; width: 10px; height: 10px; box-sizing: border-box; border: 2px solid #d4c7bf; background: #fffdfb; transform: rotate(45deg); }
+	.rail li.done .rail-tick { background: var(--ink); border-color: var(--ink); }
+	.rail li.now .rail-tick { background: #fffdfb; border-color: var(--ink); }
+	.rail li.next .rail-tick { width: 14px; height: 14px; margin: -2px 0 0 -2px; background: var(--act); border-color: var(--act); box-shadow: 0 0 0 4px rgba(229, 52, 26, 0.18); }
+	.rail-label { font-size: 10.5px; color: #a8978c; white-space: nowrap; }
+	.rail li.now .rail-label { color: var(--ink); }
+	.rail li.next .rail-label { color: var(--act); font-weight: 800; }
+
+	/* akibat tindakan: baris bernomor bergaris rambut */
+	.effects { list-style: none; margin: 0; padding: 0; counter-reset: fx; display: grid; font-size: 13.5px; color: #4a3c34; line-height: 1.45; }
+	.effects::before { content: 'Setelah dikonfirmasi'; font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); padding-bottom: 6px; }
+	.effects li { counter-increment: fx; position: relative; padding: 8px 0 8px 36px; border-top: 1px solid var(--rule); }
+	.effects li::before { content: counter(fx, decimal-leading-zero); position: absolute; left: 0; top: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--act-deep); }
+	.effects :global(strong) { color: var(--ink); }
+	.roster { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+	.roster li { font-size: 13px; font-weight: 600; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; }
+
+	.dialog .buttons.end { align-items: center; gap: 18px; padding-top: 4px; }
+	.dialog button.ghost { background: none; border: 0; padding: 8px 2px; color: var(--muted); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #d4c7bf; }
+	.dialog button.ghost:not(:disabled):hover { background: none; color: var(--ink); text-decoration-color: currentColor; }
+	.dialog button.primary, .dialog button.danger-solid { padding: 11px 20px; border-radius: 3px; font-family: var(--font-judul); font-size: 15px; font-weight: 700; letter-spacing: 0.1px; color: #fff; background: var(--act); }
+	.dialog button.primary:not(:disabled):hover, .dialog button.danger-solid:not(:disabled):hover { background: var(--act-deep); filter: none; }
+	.dialog textarea, .dialog select { border-radius: 3px; border-color: #dccfc8; }
+
+	/* ---------- Riwayat Status: buku catatan kejadian ---------- */
+	.ledger {
+		--paper: #1d110c; --ink-l: #f6ece5; --dim: #a8978c; --hair: rgba(246, 236, 229, 0.09);
+		color: var(--ink-l); border-radius: 14px; padding: 22px 22px 10px; overflow: hidden;
+		background:
+			radial-gradient(140% 60% at 100% 0%, rgba(255, 122, 69, 0.16), transparent 55%),
+			repeating-linear-gradient(0deg, transparent 0 27px, rgba(246, 236, 229, 0.025) 27px 28px),
+			var(--paper);
+		box-shadow: 0 22px 40px -28px rgba(34, 20, 15, 0.9);
+	}
+	.ledger-head { display: grid; gap: 4px; margin-bottom: 14px; }
+	.ledger-head h2 { margin: 0; font-family: var(--font-judul); font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1; color: var(--ink-l); }
+	.ledger-count { font-family: var(--font-mono); font-size: 11px; color: var(--dim); letter-spacing: 0.4px; }
+	.ledger-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; }
+	.ledger-day { margin: 14px 0 2px; padding-bottom: 6px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 1.3px; text-transform: uppercase; color: #ff9a6e; border-bottom: 1px solid rgba(255, 122, 69, 0.35); }
+	.ledger-row { display: grid; grid-template-columns: 62px 14px minmax(0, 1fr); gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--hair); }
+	.ledger-list li:first-child .ledger-row { border-bottom: 0; }
+	.ledger-time { font-family: var(--font-mono); font-size: 12px; color: var(--dim); padding-top: 2px; font-variant-numeric: tabular-nums; }
+	.ledger-tz { font-size: 9px; letter-spacing: 0.6px; color: #7f6d62; }
+	.ledger-mark { width: 9px; height: 9px; margin: 5px 0 0 2px; border-radius: 50%; border: 1.5px solid #6e5a4f; box-sizing: border-box; }
+	.is-status .ledger-mark { width: 10px; height: 10px; border-radius: 1px; border: 0; background: var(--c); transform: rotate(45deg); }
+	.ledger-body { display: grid; gap: 3px; min-width: 0; }
+	.ledger-title { font-size: 13.5px; font-weight: 400; color: #d9cbc2; }
+	.is-status .ledger-title { font-family: var(--font-judul); font-size: 16px; font-weight: 700; color: var(--ink-l); letter-spacing: -0.2px; }
+	.ledger-note { margin: 2px 0 0; padding-left: 10px; border-left: 2px solid rgba(246, 236, 229, 0.18); font-size: 13px; line-height: 1.45; color: #cbbcb2; }
+	.ledger-actor { font-size: 12px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 0 8px; }
+	.ledger-role { color: #7f6d62; }
+	.ledger-role::before { content: '/ '; }
+	.is-current .ledger-row { margin: 4px -12px; padding: 14px 12px; border-radius: 6px; border-bottom: 0; background: rgba(255, 122, 69, 0.1); box-shadow: inset 3px 0 0 var(--c), inset 0 0 0 1px rgba(255, 122, 69, 0.18); }
+	.is-current .ledger-time { color: var(--ink-l); }
+	.is-current .ledger-title { font-size: 19px; font-weight: 800; }
+	.is-current .ledger-mark { width: 12px; height: 12px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent); }
+	.ledger-now { font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: #fff; opacity: 0.85; }
 	@media (max-width: 560px) {
-		.timeline li { grid-template-columns: 64px 1fr; }
-		.timeline li::before { left: 31.25px; }
-		.tl-meta { flex-direction: column; align-items: flex-start; gap: 0; }
-		.tl-sep { display: none; }
+		.dialog { padding: 22px 18px 18px; }
+		.dialog h2 { font-size: 25px; }
+		.rail-label { font-size: 9px; }
+		.ledger-head h2 { font-size: 28px; }
 	}
 </style>
