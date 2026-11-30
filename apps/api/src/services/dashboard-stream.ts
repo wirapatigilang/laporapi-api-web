@@ -1,5 +1,5 @@
 /**
- * DashboardStream: siaran Server-Sent Events ke Dasbor Laporan (UC-06 2a, UC-09 langkah 4).
+ * DashboardStream: siaran Server-Sent Events ke Dasbor Laporan (UC-06 2a, UC-09).
  * Setiap pelanggan hanya menerima peristiwa yang masuk cakupannya.
  */
 import type { Viewer } from "./access";
@@ -22,8 +22,7 @@ const encoder = new TextEncoder();
 
 function inScope(viewer: Viewer, e: StreamEvent): boolean {
   if (viewer.role === "ADMIN") return true;
-  if (viewer.role === "SECTOR_OPERATOR") return !!e.policeSectorId && e.policeSectorId === viewer.policeSectorId;
-  if (viewer.role === "AGENCY_OFFICER") return !!viewer.agencyId && (e.agencyIds ?? []).includes(viewer.agencyId);
+  if (viewer.role === "SECTOR_ADMIN") return !!e.policeSectorId && e.policeSectorId === viewer.policeSectorId;
   return false;
 }
 

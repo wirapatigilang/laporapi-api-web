@@ -7,17 +7,19 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const res = await callApi('GET', `/api/reports/${params.id}`, { token: locals.token });
 	if (res.status === 401) redirect(303, '/login?expired=1');
 	if (res.status !== 200) error(res.status, res.body?.error?.message ?? 'Laporan tidak dapat dibuka');
-	let rejectionReasons: { id: string; label: string; requiresNote: boolean }[] = [];
-	if (locals.user.role === 'ADMIN' && !['REJECTED', 'RESOLVED'].includes(res.body.report.status)) {
-		const rr = await callApi('GET', '/api/rejection-reasons', { token: locals.token });
-		if (rr.status === 200) rejectionReasons = rr.body.reasons;
-	}
-	let agencies: { id: string; name: string; type?: string }[] = [];
-	if (locals.user.role === 'ADMIN' && ['VERIFIED', 'ASSIGNED', 'IN_PROGRESS'].includes(res.body.report.status)) {
-		const ag = await callApi('GET', '/api/agencies', { token: locals.token });
-		if (ag.status === 200) agencies = ag.body.agencies;
-	}
-	return { user: locals.user, report: res.body.report as any, hotspots: res.body.hotspots as any, rejectionReasons, agencies };
+	const status = res.body.report.status;
+	const role = locals.user.role;
+	const get = async (path: string, key: string) => {
+		const r = await callApi('GET', path, { token: locals.token });
+		return r.status === 200 ? (r.body[key] as any[]) : [];
+	};
+	// Admin Polres: alasan penolakan (Laporan Diterima); instansi dan Petugas Polres (Laporan Diverifikasi).
+	const rejectionReasons = role === 'ADMIN' && status === 'RECEIVED' ? await get('/api/rejection-reasons', 'reasons') : [];
+	const agencies = role === 'ADMIN' && status === 'VERIFIED' ? await get('/api/agencies', 'agencies') : [];
+	const policeOfficers = role === 'ADMIN' && status === 'VERIFIED' ? await get('/api/police-officers', 'officers') : [];
+	// Admin Polsek: personel Polseknya (Laporan Diterima).
+	const personnel = role === 'SECTOR_ADMIN' && status === 'RECEIVED' ? await get('/api/sector-personnel', 'personnel') : [];
+	return { user: locals.user, report: res.body.report as any, hotspots: res.body.hotspots as any, rejectionReasons, agencies, policeOfficers, personnel };
 };
 
 /** Meneruskan tindakan di Halaman Detail Laporan ke API dan mengembalikan pesan hasil/galat. */
@@ -46,27 +48,27 @@ export const actions: Actions = {
 		const form = await request.formData();
 		return act(locals, 'fieldCheck', `/api/reports/${params.id}/notes`, { note: String(form.get('note') ?? '') });
 	},
-	// UC-10 langkah 3–6
-	dispatch: async ({ locals, params, request }) => {
+	// UC-10: disposisi ke seluruh instansi dan penugasan Petugas Polres
+	dispose: async ({ locals, params, request }) => {
 		const form = await request.formData();
-		const agencyIds = form.getAll('agencyIds').map(String);
-		return act(locals, 'dispatch', `/api/reports/${params.id}/dispatches`, { agencyIds, note: String(form.get('note') ?? '') });
+		return act(locals, 'dispose', `/api/reports/${params.id}/disposition`, {
+			policeOfficerId: String(form.get('policeOfficerId') ?? '') || null,
+			note: String(form.get('note') ?? '')
+		});
 	},
-	// UC-11 langkah 2–5 dan 4a
-	handling: async ({ locals, params, request }) => {
+	// UC-09: prioritas, penugasan, dan penarikan personel Polsek (Admin Polsek)
+	priority: async ({ locals, params, request }) => {
 		const form = await request.formData();
-		const kind = String(form.get('kind') ?? '');
-		const note = String(form.get('note') ?? '');
-		const json = kind === 'IN_PROGRESS' ? { nextStatus: 'IN_PROGRESS', note } : { activity: kind, note };
-		return act(locals, 'handling', `/api/reports/${params.id}/status`, json);
+		return act(locals, 'priority', `/api/reports/${params.id}/priority`, { priority: String(form.get('priority') ?? ''), note: String(form.get('note') ?? '') });
 	},
-	// UC-12 langkah 3–5
-	resolve: async ({ locals, params }) => act(locals, 'resolve', `/api/reports/${params.id}/resolve`, {}),
-	// UC-09 langkah 2–4
-	standby: async ({ locals, params, request }) => {
+	personnel: async ({ locals, params, request }) => {
 		const form = await request.formData();
-		return act(locals, 'standby', `/api/reports/${params.id}/standby`, { note: String(form.get('note') ?? '') });
+		return act(locals, 'personnel', `/api/reports/${params.id}/sector-personnel`, {
+			officerIds: form.getAll('officerIds').map(String),
+			note: String(form.get('note') ?? '')
+		});
 	},
+	withdraw: async ({ locals, params }) => act(locals, 'withdraw', `/api/reports/${params.id}/sector-personnel/withdraw`, {}),
 	// UC-08 langkah 3–6
 	reject: async ({ locals, params, request }) => {
 		const form = await request.formData();

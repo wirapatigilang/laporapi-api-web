@@ -16,7 +16,7 @@ beforeAll(async () => {
   await closeOpenIncidents();
   citizen = await newCitizen();
   adminToken = await tokens.admin();
-  operatorToken = await tokens.operator();
+  operatorToken = await tokens.sectorAdmin();
 });
 afterAll(async () => {
   stopFirmsMock();
@@ -89,7 +89,7 @@ describe("UC-06 daftar dan peta", () => {
     expect(await page.getByTestId("incident-row").count()).toBe(0);
   });
 
-  test("UJ-06.04 Operator Polsek membuka dasbor → hanya laporan di wilayah Polseknya", async () => {
+  test("UJ-06.04 Admin Polsek membuka dasbor → hanya laporan di wilayah Polseknya", async () => {
     const own = await submitReport(citizen, { at: freshPoint() }); // Sekadau Hilir
     const other = await submitReport(citizen, { at: freshPoint(NANGA_MAHAP) });
     const res = await api("GET", "/api/incidents", undefined, operatorToken);
@@ -99,7 +99,7 @@ describe("UC-06 daftar dan peta", () => {
     expect(res.body.incidents.some((i: any) => i.reportNumber === other.reportNumber)).toBe(false);
 
     const page = await openPage();
-    await signIn(page, SEED.operator, SEED_PASSWORD);
+    await signIn(page, SEED.sectorAdmin, SEED_PASSWORD);
     expect(await row(page, own.reportNumber).count()).toBe(1);
     expect(await row(page, other.reportNumber).count()).toBe(0);
   });
@@ -147,10 +147,10 @@ describe("UC-06 detail laporan", () => {
     expect(await page.locator("path.map-marker").count()).toBeGreaterThanOrEqual(2);
   });
 
-  test("UJ-06.07 Operator Polsek membuka detail laporan di wilayahnya → nomor HP Warga tampil utuh", async () => {
+  test("UJ-06.07 Admin Polsek membuka detail laporan di wilayahnya → nomor HP Warga tampil utuh", async () => {
     const r = await submitReport(citizen, { at: freshPoint() });
     const page = await openPage();
-    await signIn(page, SEED.operator, SEED_PASSWORD);
+    await signIn(page, SEED.sectorAdmin, SEED_PASSWORD);
     await page.goto(`${WEB_URL}/reports/${r.id}`);
     expect(await page.getByTestId("reporter-phone").innerText()).toBe(citizen.phoneNumber);
   });
@@ -185,7 +185,7 @@ describe("UC-06 detail laporan", () => {
     setFirmsMode("ok");
   });
 
-  test("UJ-06.10 Operator Polsek meminta detail laporan di luar wilayahnya → 403", async () => {
+  test("UJ-06.10 Admin Polsek meminta detail laporan di luar wilayahnya → 403", async () => {
     const r = await submitReport(citizen, { at: freshPoint(NANGA_MAHAP) });
     const res = await api("GET", `/api/reports/${r.id}`, undefined, operatorToken);
     expect(res.status).toBe(403);

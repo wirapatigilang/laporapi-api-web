@@ -1,13 +1,17 @@
 import { ApiError, validationError, type FieldErrors } from "../lib/errors";
 import { normalizePhoneNumber } from "../lib/phone";
-import { UserRepository, toPublicUser, type PublicUser, type SessionUser, type User } from "../repositories/user-repository";
+import { UserRepository, toPublicUser, type PublicUser, type Role, type SessionUser, type User } from "../repositories/user-repository";
 import { tokenTtlSeconds } from "../config";
 
 export type Channel = "web" | "android";
 
-/** Penanda kanal: Warga hanya boleh masuk dari aplikasi Android (UC-02 3c). */
+/**
+ * Penanda kanal (UC-02 3c, requirement mobile v0.7): aplikasi web hanya untuk Admin Polres dan Admin Polsek;
+ * aplikasi Android untuk Warga, Petugas Polres, dan Petugas Instansi.
+ */
+const WEB_ROLES: Role[] = ["ADMIN", "SECTOR_ADMIN"];
 export function canSignInFrom(user: Pick<User, "role">, channel: Channel): boolean {
-  return !(user.role === "CITIZEN" && channel === "web");
+  return channel === "web" ? WEB_ROLES.includes(user.role) : !WEB_ROLES.includes(user.role);
 }
 
 type SignToken = (payload: Record<string, string | number>) => Promise<string>;
@@ -45,8 +49,9 @@ export const AuthService = {
     else if (password.length < 8) errors.password = "Kata sandi minimal 8 karakter";
     else if (password.length > 200) errors.password = "Kata sandi maksimal 200 karakter";
 
-    // Alamat opsional (requirement tim mobile v0.5); layar Android boleh mewajibkannya.
+    // Alamat wajib (BR-12 dan FR-01 requirement mobile v0.7).
     if (body.address !== undefined && body.address !== null && typeof body.address !== "string") errors.address = "Alamat harus berupa teks";
+    else if (!address) errors.address = "Alamat wajib diisi";
     else if (address.length > 200) errors.address = "Alamat maksimal 200 karakter";
 
     return { input: { name, phoneNumber, password, address: address || null }, errors };
@@ -102,7 +107,9 @@ export const AuthService = {
     if (!user || !(await this.verifyPassword(user, password))) throw invalid; // 3a
     if (!user.isActive) throw new ApiError(403, "ACCOUNT_INACTIVE", "Akun Anda tidak aktif, hubungi Admin Polres"); // 3b
     if (!canSignInFrom(user, channel as Channel)) {
-      throw new ApiError(403, "CHANNEL_NOT_ALLOWED", "Akun warga hanya dapat dipakai di aplikasi Android"); // 3c
+      throw new ApiError(403, "CHANNEL_NOT_ALLOWED", channel === "web"
+        ? "Akun ini hanya dapat dipakai di aplikasi Android"
+        : "Akun admin hanya dapat dipakai di aplikasi web"); // 3c
     }
 
     const { token, expiresAt } = await this.issueToken(sign, user); // langkah 4

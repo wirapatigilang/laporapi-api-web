@@ -1,4 +1,4 @@
-export const STATUS_ORDER = ['RECEIVED', 'VERIFIED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED'] as const;
+export const STATUS_ORDER = ['RECEIVED', 'VERIFIED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED'] as const;
 export type ReportStatus = (typeof STATUS_ORDER)[number];
 
 export const STATUS_LABELS: Record<ReportStatus, string> = {
@@ -7,7 +7,8 @@ export const STATUS_LABELS: Record<ReportStatus, string> = {
 	REJECTED: 'Laporan Ditolak',
 	ASSIGNED: 'Petugas Ditugaskan',
 	IN_PROGRESS: 'Penanganan Berlangsung',
-	RESOLVED: 'Penanganan Selesai'
+	RESOLVED: 'Penanganan Selesai',
+	CLOSED: 'Laporan Ditutup'
 };
 
 /** Warna penanda peta dan lencana status. */
@@ -17,8 +18,11 @@ export const STATUS_COLORS: Record<ReportStatus, string> = {
 	ASSIGNED: '#1c7ed6',
 	IN_PROGRESS: '#7048e8',
 	RESOLVED: '#2f9e44',
+	CLOSED: '#495057',
 	REJECTED: '#868e96'
 };
+
+export const PRIORITY_LABELS: Record<string, string> = { EMERGENCY: 'Darurat', NON_EMERGENCY: 'Tidak Darurat' };
 
 const dateTime = new Intl.DateTimeFormat('id-ID', {
 	timeZone: 'Asia/Jakarta',

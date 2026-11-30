@@ -30,23 +30,17 @@
 
 	// Kartu ringkasan (Figma W4 / DS 2.0 Kartu/Statistik), dihitung dari Kejadian yang tampil sesuai saringan.
 	const count = (...statuses: string[]) => data.incidents.filter((i) => statuses.includes(i.status)).length;
-	const overdue = $derived(data.incidents.filter((i) => i.isOverdue).length);
-	const standby = $derived(data.incidents.filter((i) => i.sectorStandby).length);
+	const emergency = $derived(data.incidents.filter((i) => i.status === 'RECEIVED' && i.priority === 'EMERGENCY').length);
 	const stats = $derived([
-		{ key: 'received', label: 'Menunggu verifikasi', value: count('RECEIVED'), note: 'Status Laporan Diterima' },
 		{
-			key: 'verified',
-			label: 'Diverifikasi',
-			value: count('VERIFIED'),
-			note: standby > 0 ? `${standby} kejadian Polsek sudah siaga` : 'Menunggu diteruskan ke instansi'
+			key: 'received',
+			label: 'Menunggu verifikasi',
+			value: count('RECEIVED'),
+			note: emergency > 0 ? `${emergency} berprioritas Darurat` : 'Status Laporan Diterima'
 		},
-		{
-			key: 'handling',
-			label: 'Sedang ditangani',
-			value: count('ASSIGNED', 'IN_PROGRESS'),
-			note: overdue > 0 ? `${overdue} belum direspons ≥ 60 menit` : 'Petugas ditugaskan dan berlangsung'
-		},
-		{ key: 'resolved', label: 'Penanganan selesai', value: count('RESOLVED'), note: 'Kejadian sudah ditutup' }
+		{ key: 'verified', label: 'Diverifikasi', value: count('VERIFIED'), note: 'Menunggu disposisi dan penugasan' },
+		{ key: 'handling', label: 'Sedang ditangani', value: count('ASSIGNED', 'IN_PROGRESS'), note: 'Petugas Polres ditugaskan dan berlangsung' },
+		{ key: 'resolved', label: 'Selesai dan ditutup', value: count('RESOLVED', 'CLOSED'), note: `${count('RESOLVED')} menunggu konfirmasi Warga` }
 	]);
 
 	// Laporan per kecamatan (DS 2.0): jumlah Kejadian per kecamatan, terbanyak di atas.
@@ -85,9 +79,7 @@
 		<div>
 			<p class="eyebrow">{today} · Kabupaten Sekadau</p>
 			<h1>Dasbor Laporan</h1>
-			{#if data.user.role === 'AGENCY_OFFICER'}
-				<p class="scope" data-testid="scope-note">Menampilkan laporan yang diteruskan ke {unit}.</p>
-			{:else if data.user.role === 'SECTOR_OPERATOR'}
+			{#if data.user.role === 'SECTOR_ADMIN'}
 				<p class="scope" data-testid="scope-note">Menampilkan laporan di wilayah {unit}.</p>
 			{:else}
 				<p class="scope" data-testid="scope-note">Menampilkan semua laporan di Kabupaten Sekadau.</p>
@@ -110,7 +102,7 @@
 				{#each STATUS_ORDER as s}<option value={s}>{STATUS_LABELS[s]}</option>{/each}
 			</select>
 		</label>
-		{#if data.user.role !== 'SECTOR_OPERATOR'}
+		{#if data.user.role !== 'SECTOR_ADMIN'}
 			<label class="pill">
 				<span>Kecamatan</span>
 				<select name="districtId" value={data.filter.districtId ?? ''}>
@@ -202,8 +194,8 @@
 									<span class="place">{i.policeSector ? i.policeSector.name : ''}{#if !i.policeSector}<span class="warn">Polsek belum ditentukan</span>{/if}</span>
 									<span class="tags">
 										{#if newIds.includes(i.incidentId)}<span class="tag new" data-testid="new-tag">baru</span>{/if}
-										{#if i.sectorStandby}<span class="tag standby" data-testid="flag-standby">Polsek sudah siaga</span>{/if}
-										{#if i.isOverdue}<span class="tag overdue" data-testid="flag-overdue">belum direspons</span>{/if}
+										{#if i.priority === 'EMERGENCY'}<span class="tag overdue" data-testid="flag-emergency">Darurat</span>{:else if i.priority === 'NON_EMERGENCY'}<span class="tag muted-tag" data-testid="flag-non-emergency">Tidak Darurat</span>{/if}
+										{#if i.sectorPersonnelDeployed}<span class="tag standby" data-testid="flag-personnel">Personel Polsek dikerahkan</span>{/if}
 									</span>
 								</td>
 								<td class="time">{formatDateTime(i.reportedAt)}</td>
@@ -311,6 +303,7 @@
 	.tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 	.tag.new { background: var(--brand-primer); color: #fff; }
 	.tag.standby { background: #e3f3e8; color: #1b6b3f; }
+	.tag.muted-tag { background: #f1f3f5; color: #495057; }
 	.tag.overdue { background: var(--brand-lembut); color: var(--brand-teks); }
 	.warn { color: var(--brand-teks); }
 	.empty { padding: 32px; text-align: center; color: var(--teks-redup); margin: 0; border-top: 1px solid var(--garis-default); }
