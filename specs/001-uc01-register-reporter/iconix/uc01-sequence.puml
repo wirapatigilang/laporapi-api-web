@@ -9,7 +9,7 @@ note over pel : 1–2. Warga mengisi nama, nomor HP, kata sandi lalu menekan Daf
 pel -> lyr : isi data, tekan Daftar
 lyr -> auth : POST /api/auth/register
 note over pel : 3. Sistem memeriksa format dan keunikan.
-auth -> auth : validateFormat(data) ; alamat wajib (BR-12 mobile v0.7)
+auth -> auth : validateRegistration(body) ; alamat wajib (BR-12 mobile v0.7)
 alt 3a. format salah
 auth --> lyr : 422 + pesan per kolom
 else format benar
@@ -20,7 +20,7 @@ auth --> lyr : 409 'Nomor HP sudah terdaftar'
 else belum terdaftar
 note over pel : 4. Sistem menyimpan Pengguna peran Warga dengan kata sandi ter-hash.
 auth -> auth : hashPassword(password)
-auth -> png : save(role = CITIZEN)
+auth -> png : create(role = CITIZEN)
 note over pel : 5. Sistem mengirim tanggapan berhasil; Android membuka Layar Masuk.
 auth --> lyr : 201 Created
 end

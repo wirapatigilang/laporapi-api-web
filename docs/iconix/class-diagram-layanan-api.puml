@@ -1,0 +1,163 @@
+@startuml
+title Class Diagram Lapor Api: Kelas Layanan API (control), disesuaikan dengan kode 30 Nov 2026
+hide empty members
+skinparam classAttributeIconSize 0
+
+package "plugins" {
+  class "AuthGuard" as guard <<plugin>> {
+    - jwtSecret: string
+    - alg = HS256
+    + authContext(headers): {authUser, authError}
+    + requireRole(authUser, authError, roles[]): AuthUser
+  }
+}
+
+package "services" {
+  class "AuthService" as auth <<service>> {
+    - WEB_ROLES = [ADMIN, SECTOR_ADMIN]
+    - tokenTtlSeconds = 12 jam
+    + validateRegistration(body): {input, errors}
+    + register(body): PublicUser
+    + login(body, sign): {token, expiresAt, user}
+    + hashPassword(password): string
+    + verifyPassword(user, password): boolean
+    + issueToken(sign, user): {token, expiresAt}
+    + canSignInFrom(user, channel): boolean
+  }
+  class "OfficerAccountService" as akun <<service>> {
+    - PASSWORD_LENGTH = 10
+    + list(): User[]
+    + create(body): {officer, initialPassword}
+    + update(id, body): User
+    + deactivate(id): void
+    + generateInitialPassword(): string
+  }
+  class "AccessPolicy" as akses <<service>> {
+    + loadViewer(authUser): Viewer
+    + canView(viewer, report): boolean
+    + isAssigned(incidentId, officerId): boolean
+    + canOfficerSee(viewer, incidentId, policeSectorId): boolean
+    + isDispatchedToAgency(incidentId, agencyId): boolean
+  }
+  class "ReportService" as lapor <<service>> {
+    - DESCRIPTION_MAX = 300
+    + validate(body): ValidatedForm
+    + submit(reporterId, body): SubmitResult
+  }
+  class "ReportView" as lihat <<service>> {
+    + listIncidents(viewer, filter): IncidentItem[]
+    + getDetail(viewer, id): ReportDetail
+    + getPhoto(viewer, id): Response
+    + historyOf(reportId): HistoryEntry[]
+  }
+  class "CitizenView" as warga <<service>> {
+    + listMine(citizen, query): Report[]
+    + citizenDetail(report): CitizenReportDetail
+  }
+  class "AssignmentView" as tugas <<service>> {
+    + listAssignments(viewer, query): IncidentItem[]
+  }
+  class "ExifService" as exif <<service>> {
+    + readCoordinates(photo): Coordinate?
+  }
+  class "GeoService" as geo <<service>> {
+    - DUPLICATE_RADIUS_METERS = 50
+    - LOCATION_MISMATCH_METERS = 50
+    + haversine(a, b): number
+    + isValidCoordinate(lat, lng): boolean
+    + pointInGeometry(point, geometry): boolean
+    + findDistrict(point): District?
+  }
+  class "DuplicateDetectionService" as ganda <<service>> {
+    + findOpenIncidentNearby(tx, location): Incident?
+  }
+  class "ReportNumberService" as nomor <<service>> {
+    + generate(tx): string
+  }
+  class "VerificationService" as verif <<service>> {
+    + verify(admin, reportId): Report
+    + requestFieldCheck(admin, reportId, body): StatusHistory
+  }
+  class "RejectionService" as tolak <<service>> {
+    + reject(admin, reportId, body): Report
+  }
+  class "SectorPriorityService" as prio <<service>> {
+    + listPersonnel(sectorAdmin): User[]
+    + setPriority(sectorAdmin, reportId, body): Report
+    + assignPersonnel(sectorAdmin, reportId, body): Assignment[]
+    + withdrawPersonnel(sectorAdmin, reportId, body): Assignment[]
+  }
+  class "DispositionService" as dispo <<service>> {
+    + dispose(admin, reportId, body): {dispositions, policeOfficer}
+  }
+  class "HandlingService" as tangani <<service>> {
+    + update(policeOfficer, reportId, body): Report
+    + start(policeOfficer, reportId, note?): Report
+  }
+  class "ResolutionService" as selesai <<service>> {
+    + markResolved(policeOfficer, reportId, note?): Report
+  }
+  class "ClosureService" as tutup <<service>> {
+    - AUTO_CLOSE_HOURS = 72
+    + close(citizen, reportId): Report
+    + autoCloseExpired(): number
+    + startAutoCloseJob(intervalMs = 60000): void
+  }
+  class "NotificationService" as notif <<service>> {
+    + send(tx, recipientIds[], title, body, reportId?): void
+    + notifyNewReport(tx, report): void
+    + listFor(userId): Notification[]
+    + markRead(userId, id): void
+  }
+  class "DashboardStream (SSE)" as siaran <<service>> {
+    + open(viewer): Response
+    + broadcast(event): void
+  }
+  class "FirmsClient" as firms <<external: NASA FIRMS>> {
+    - HOTSPOT_RADIUS_KM = 5
+    - HOTSPOT_DAY_RANGE = 2
+    + fetchHotspots(bbox, days): Hotspot[]
+    + hintFor(location): HotspotHint
+  }
+}
+
+package "repositories" {
+  class "UserRepository" as urepo <<repository>> {
+    + findByPhoneNumber(phoneNumber): User?
+    + findSessionUser(id): SessionUser?
+    + create(user): User
+  }
+}
+
+auth ..> urepo
+akun ..> auth : hashPassword()
+guard ..> urepo : cek isActive
+lapor ..> exif
+lapor ..> geo
+lapor ..> ganda
+lapor ..> nomor
+lapor ..> notif
+lapor ..> siaran
+ganda ..> geo
+exif ..> geo
+lihat ..> akses
+lihat ..> firms : getDetail()
+warga ..> akses
+tugas ..> akses
+verif ..> akses
+verif ..> notif
+verif ..> siaran
+tolak ..> verif
+prio ..> verif
+dispo ..> verif
+tangani ..> verif
+selesai ..> tangani
+selesai ..> tutup
+tolak ..> notif
+prio ..> notif
+dispo ..> notif
+tangani ..> notif
+selesai ..> notif
+tutup ..> notif
+note bottom of notif : Notifikasi disimpan di basis data dan dibaca Android lewat GET /api/notifications.\nPush (FCM) belum diterapkan.
+@enduml

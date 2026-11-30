@@ -21,10 +21,18 @@ else 3c. kanal tidak sesuai peran
 auth --> hal : 403 CHANNEL_NOT_ALLOWED ('Akun ini hanya dapat dipakai di aplikasi Android' / 'Akun admin hanya dapat dipakai di aplikasi web')
 else valid
 note over usr : 4. Sistem membuat token sesi yang memuat Peran.
-auth -> auth : issueToken(userId, role)
-auth --> hal : 200 {token, role}
+auth -> auth : issueToken(sign, user)
+auth --> hal : 200 {token, expiresAt, user}
 note over usr : 5. Sistem mengarahkan sesuai Peran.
 hal -> dsb : redirect by role
 end
-note across : Kapan saja: setiap permintaan berikutnya membawa token; AuthService.verifyToken() menolak token kedaluwarsa dengan 401, lalu halaman meminta masuk ulang.
+note across : Kapan saja: setiap permintaan berikutnya membawa token (Authorization: Bearer).
+hal -> auth : GET /api/auth/me
+auth -> auth : authContext(headers) ; periksa tanda tangan, exp, isActive
+alt token kedaluwarsa / tidak sah
+auth --> hal : 401 'Sesi berakhir, silakan masuk kembali'
+else token sah
+auth -> png : findSessionUser(id)
+auth --> hal : 200 {user}
+end
 @enduml
