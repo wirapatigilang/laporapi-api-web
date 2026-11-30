@@ -33,18 +33,22 @@ export async function api(method: string, path: string, body?: unknown, token?: 
 export const SEED_PASSWORD = process.env.SEED_PASSWORD ?? "LaporApi#2026";
 export const SEED = {
   admin: "081100000001",
-  operator: "081100000002",
+  /** Admin Polsek Sekadau Hilir (sebelum 30 November 2026: Operator Polsek). */
+  sectorAdmin: "081100000002",
   officer: "081100000003",
+  policeOfficer: "081100000004",
+  sectorPersonnel: "081100000005",
 };
 
 /** Mendaftarkan Warga baru lewat API lalu masuk (kanal android); mengembalikan token. */
 export async function newCitizen() {
-  const data = { name: "Warga Uji", phoneNumber: uniquePhone(), password: "rahasia123" };
+  const data = { name: "Warga Uji", phoneNumber: uniquePhone(), password: "rahasia123", address: "Desa Uji, Sekadau Hilir" };
   await api("POST", "/api/auth/register", data);
   const res = await api("POST", "/api/auth/login", { phoneNumber: data.phoneNumber, password: data.password, channel: "android" });
   return { ...data, token: res.body.token as string, id: res.body.user?.id as string };
 }
 
+/** Masuk dengan kata sandi seed. Admin memakai kanal web; Warga dan petugas memakai kanal android. */
 export async function loginAs(phoneNumber: string, channel = "web") {
   const res = await api("POST", "/api/auth/login", { phoneNumber, password: SEED_PASSWORD, channel });
   return res.body.token as string;

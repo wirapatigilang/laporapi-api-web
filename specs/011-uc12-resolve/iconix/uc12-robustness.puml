@@ -1,46 +1,44 @@
 @startuml
 left to right direction
-title Robustness Diagram UC-12 Menyatakan Penanganan Selesai
-actor "Admin Polres" as pet
-boundary "Halaman Detail Laporan" as bDetail
-boundary "Dialog Konfirmasi (Penanganan Berlangsung → Penanganan Selesai)" as bKonf
-control "Periksa peran Admin Polres [1b]" as cPeran
-control "Tutup dialog tanpa perubahan [2a]" as cBatal
-control "Tolak: tidak diizinkan" as cErrPeran
-control "Periksa status Penanganan Berlangsung [1a]" as cStatus
-control "Tolak; tombol Nyatakan Selesai tidak aktif" as cErrStatus
-control "Minta konfirmasi (tanpa catatan)" as cKonf
-control "Ubah status Laporan dan laporan ganda menjadi Penanganan Selesai" as cUbah
-control "Tutup tiket Kejadian" as cTutup
-control "Catat Riwayat Status" as cRiwayat
-control "Kirim Notifikasi 'api sudah padam' ke Warga, Operator Polsek, Petugas Instansi penerima Penerusan" as cNotif
-entity "User (Pengguna)" as ePengguna
-entity "Report (Laporan)" as eLaporan
-entity "Incident (Kejadian)" as eKejadian
+title Robustness Diagram UC-12 Menyelesaikan Pemadaman
+actor "Petugas Polres" as pol
+boundary "Detail Kejadian (Android)" as bDetail
+boundary "Dialog Konfirmasi" as bKonf
+boundary "Halaman Detail Laporan (web)" as bWeb
+control "Periksa Petugas Polres yang ditugaskan [3b]" as cDitugaskan
+control "Tolak: tidak diizinkan" as cErrIzin
+control "Periksa status Penanganan Berlangsung [3a]" as cStatus
+control "Tolak: maju satu tahap" as cErrStatus
+control "Ubah status Kejadian menjadi Penanganan Selesai" as cUbah
+control "Simpan waktu selesai (tiket tetap terbuka)" as cWaktu
+control "Catat Riwayat Status" as cCatat
+control "Minta konfirmasi Warga (batas 3 hari)" as cMinta
+control "Beri tahu Admin Polres, Admin Polsek, Petugas Instansi" as cKirim
+control "Tampilkan batas konfirmasi" as cBatas
+entity "Assignment (Penugasan)" as ePenugasan
+entity "Incident / Report" as eKejadian
 entity "StatusHistory (Riwayat Status)" as eRiwayat
 entity "Notification (Notifikasi)" as eNotif
-boundary "Layanan Push (mis. FCM)" as bPush
-pet --> bDetail
-pet --> bKonf
-bDetail --> cPeran
-cPeran --> ePengguna
-cPeran --> cErrPeran
-cErrPeran --> bDetail
-cPeran --> cStatus
-cStatus --> eLaporan : cek
+pol --> bDetail
+bDetail --> bKonf
+bKonf --> cDitugaskan
+cDitugaskan --> ePenugasan
+cDitugaskan --> cErrIzin
+cErrIzin --> bDetail
+cDitugaskan --> cStatus
+cStatus --> eKejadian
 cStatus --> cErrStatus
 cErrStatus --> bDetail
-cStatus --> cKonf
-cKonf --> bKonf
-bKonf --> cBatal
-cBatal --> bDetail
-bKonf --> cUbah
-cUbah --> eLaporan
-cUbah --> cTutup
-cTutup --> eKejadian
-cUbah --> cRiwayat
-cRiwayat --> eRiwayat
-cUbah --> cNotif
-cNotif --> eNotif
-cNotif --> bPush
+cStatus --> cUbah
+cUbah --> eKejadian
+cUbah --> cWaktu
+cWaktu --> eKejadian
+cUbah --> cCatat
+cCatat --> eRiwayat
+cCatat --> cMinta
+cMinta --> eNotif
+cCatat --> cKirim
+cKirim --> eNotif
+cWaktu --> cBatas
+cBatas --> bWeb
 @enduml

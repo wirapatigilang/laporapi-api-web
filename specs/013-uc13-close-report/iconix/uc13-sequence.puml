@@ -1,0 +1,55 @@
+@startuml
+title Sequence Diagram UC-13 Menyatakan Pemadaman Selesai
+autonumber
+actor "Warga" as wrg
+boundary "Aplikasi Android" as app
+control "ClosureService" as svc
+control "AutoCloseJob" as job
+entity "Report" as rpt
+entity "Incident" as inc
+entity "StatusHistory" as rws
+control "NotificationService" as ntf
+note over wrg : 1. Warga membuka Detail Laporan berstatus Penanganan Selesai.
+wrg -> app : buka detail
+app -> svc : GET /api/reports/:id
+svc -> svc : autoCloseExpired()
+svc --> app : status, resolvedAt, autoCloseAt, canClose
+note over wrg : 2. Warga menekan Nyatakan Selesai, konfirmasi.
+wrg -> app : Nyatakan Selesai
+app -> svc : POST /api/reports/:id/close
+alt peran ≠ CITIZEN
+svc --> app : 403
+else
+svc -> svc : autoCloseExpired()
+svc -> rpt : findViewable(citizen, id)
+alt 3d. bukan laporannya
+svc --> app : 403 / 404
+else
+svc -> inc : lockByReport(id)
+alt 3a. status aktif
+svc --> app : 409 NOT_RESOLVED
+else 3b. CLOSED
+svc --> app : 409 ALREADY_CLOSED
+else 3c. REJECTED
+svc --> app : 409 ALREADY_PROCESSED
+else RESOLVED
+note over wrg : 4. Laporan Ditutup; tiket ditutup.
+svc -> inc : applyStatus(CLOSED, citizen)
+svc -> inc : close()
+svc -> rws : record(STATUS CLOSED)
+note over wrg : 5. Notifikasi.
+svc -> ntf : send(pelapor lain, Admin Polres, Admin Polsek, Petugas Polres)
+svc --> app : 200
+end
+end
+end
+== 2a. Penutupan otomatis ==
+job -> svc : autoCloseExpired() (tiap 1 menit)
+svc -> inc : cari RESOLVED dengan resolvedAt ≤ now − 72 jam
+loop setiap Kejadian jatuh tempo
+svc -> inc : lock; periksa ulang RESOLVED
+svc -> inc : applyStatus(CLOSED, Sistem, "Ditutup otomatis setelah 3 hari tanpa konfirmasi Warga")
+svc -> inc : close()
+svc -> ntf : send(semua Warga pelapor, petugas)
+end
+@enduml

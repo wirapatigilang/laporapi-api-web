@@ -42,3 +42,8 @@ Temuan analyze:
 - **A-7.2 (rendah)**: `GET /api/reports/:id` kini mengembalikan bentuk berbeda untuk Warga dan petugas. Dicatat di kontrak agar Android memakai bentuk Warga.
 
 Hasil: **lolos**.
+
+
+## Tinjauan amandemen 2026-11-30
+
+Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`citizen-view`, penambah detail `DispositionService` dan `ClosureService`) dan kontrak diperiksa ulang. Hasil uji: UJ-05.01–05.08: 8/8 lulus.

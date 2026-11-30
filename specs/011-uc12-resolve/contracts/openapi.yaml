@@ -1,19 +1,30 @@
 openapi: 3.1.0
-info: { title: Lapor Api — UC-12 Menyatakan Penanganan Selesai, version: 0.11.0 }
+info: { title: Lapor Api — UC-12 Menyelesaikan Pemadaman, version: 2.0.0 }
+# Versi 2.0.0 (2026-11-30): pelaku Petugas Polres yang ditugaskan (bukan Admin Polres); tiket tidak ditutup.
 paths:
   /api/reports/{id}/resolve:
     post:
-      summary: Menyatakan penanganan selesai dan menutup Kejadian — Admin Polres (amandemen 2026-11-25)
+      summary: Petugas Polres menyatakan pemadaman selesai (Penanganan Selesai)
       security: [{ bearer: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { note: { type: string, maxLength: 500 } } }
       responses:
         "200":
-          description: Berhasil
+          description: Status Penanganan Selesai untuk seluruh Kejadian; menunggu konfirmasi Warga
           content:
             application/json:
-              example: { message: Penanganan selesai, report: { id: "…", status: RESOLVED, statusLabel: Penanganan Selesai } }
-        "403": { description: Bukan Admin Polres }
+              example: { message: "Penanganan selesai, menunggu konfirmasi Warga", report: { id: "…", status: RESOLVED, statusLabel: Penanganan Selesai } }
+        "403": { description: "Bukan Petugas Polres; NOT_ASSIGNED" }
         "404": { description: Laporan tidak ditemukan }
-        "409": { description: "Status bukan Penanganan Berlangsung ('… penanganan belum berlangsung' / 'Penanganan sudah selesai')" }
+        "409": { description: "INVALID_TRANSITION — status bukan Penanganan Berlangsung" }
+  /api/reports/{id}/status:
+    post:
+      summary: "Setara dengan /resolve bila nextStatus = RESOLVED (lihat kontrak UC-11)"
+  /api/reports/{id}:
+    get:
+      summary: (perubahan tambahan) resolvedAt, autoCloseAt (resolvedAt + 72 jam selama RESOLVED); Warga juga canClose
 components:
   securitySchemes: { bearer: { type: http, scheme: bearer } }

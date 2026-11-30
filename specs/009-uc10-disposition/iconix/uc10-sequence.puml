@@ -1,0 +1,44 @@
+@startuml
+title Sequence Diagram UC-10 Mendisposisikan Laporan dan Menugaskan Petugas Polres
+autonumber
+actor "Admin Polres" as adm
+boundary "ReportDetailPage" as det
+control "DispositionService" as svc
+entity "Agency" as agc
+entity "User" as usr
+entity "Incident" as inc
+entity "Dispatch" as dsp
+entity "Assignment" as asg
+entity "StatusHistory" as rws
+control "NotificationService" as ntf
+note over adm : 1–2. Admin menekan Disposisi; Sistem menampilkan Instansi penerima dan Petugas Polres aktif.
+adm -> det : tekan Disposisi
+det -> svc : GET /api/agencies, GET /api/police-officers
+svc -> agc : list()
+svc -> usr : listPoliceOfficers(active)
+svc --> det : instansi, petugas (jumlah tugas aktif)
+note over adm : 3. Memilih Petugas Polres, catatan, "Ya, disposisikan".
+adm -> det : pilih Petugas Polres, konfirmasi
+det -> svc : POST /api/reports/:id/disposition {policeOfficerId, note?}
+alt 3a/3b. kosong / tidak dikenal / tidak aktif
+svc --> det : 422 fields.policeOfficerId
+else
+svc -> inc : lockByReport(id)
+alt 4a. status ≠ VERIFIED
+svc --> det : 409 INVALID_STATUS
+else boleh
+note over adm : 4. Disposisi seluruh Instansi, Penugasan, status Petugas Ditugaskan.
+svc -> dsp : save(semua Instansi)
+svc -> rws : record(ACTIVITY DISPOSITION_SENT)
+svc -> asg : save(POLICE_OFFICER, officer)
+svc -> inc : applyStatus(ASSIGNED, admin, "Petugas Polres: nama")
+note over adm : 5. Notifikasi.
+svc -> ntf : send(Warga, status berubah)
+svc -> ntf : send(Petugas Polres, "Penugasan baru")
+svc -> ntf : send(Petugas Instansi + personel Polsek, "Disposisi laporan")
+svc -> ntf : send(Admin Polsek, "Laporan didisposisikan")
+svc --> det : 201
+note over adm : 6. Petugas Polres dan Instansi penerima tampil.
+end
+end
+@enduml

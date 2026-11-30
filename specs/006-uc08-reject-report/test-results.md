@@ -30,3 +30,8 @@ FR-001–FR-007 punya kode dan kasus uji. Hasil: **converged**.
 | UJ-08.08 (diubah) | Laporan Diverifikasi ditolak, lalu ditolak lagi | 200 Laporan Ditolak; penolakan kedua 409 "Laporan sudah diproses oleh … WIB" | Lulus |
 
 Seluruh rangkaian setelah amandemen: **134/134 lulus** (25 November 2026).
+
+
+## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
+
+UJ-08.01–08.10: 10/10 lulus. Kasus yang berubah: UJ-08.08 (ditulis ulang: menolak Laporan Diverifikasi → 409 dan tombol nonaktif), UJ-08.10 (Admin Polsek ditolak). Seluruh rangkaian: **135/135 lulus**.

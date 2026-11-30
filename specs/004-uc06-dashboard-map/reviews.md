@@ -48,3 +48,8 @@ Temuan analyze:
 - **A-4.3 (rendah)**: Siaran SSE disimpan di memori proses API (satu proses). Cukup untuk skala Polres Sekadau; dicatat sebagai keterbatasan.
 
 Hasil: **lolos**, `implement` boleh dijalankan.
+
+
+## Tinjauan amandemen 2026-11-30
+
+Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`report-view.scopeFor`, `DashboardStream`, Dasbor web) dan kontrak diperiksa ulang. Hasil uji: UJ-06.01–06.12: 12/12 lulus.

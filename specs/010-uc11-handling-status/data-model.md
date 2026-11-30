@@ -1,15 +1,11 @@
-# Data Model: UC-11
+# Data Model: UC-11 (versi 2026-11-30)
 
-Migrasi `010_activity_handling.sql`: nilai enum `activity_kind` baru.
-
-| Kode | Label |
-|---|---|
-| `DISPATCH_CONFIRMED` | Instansi mengonfirmasi tugas |
-| `TEAM_DEPARTED` | Tim instansi berangkat |
-| `SECTOR_PERSONNEL_DEPARTED` | Personel Polsek berangkat |
+Tidak ada tabel baru. Memakai `assignments` (UC-10) untuk memeriksa Petugas Polres yang ditugaskan.
 
 | Kelas | Atribut / operasi | Wujud |
 |---|---|---|
-| `Dispatch` | `confirm(officer)` → `confirmed_at`, `confirmed_by` | kolom sejak migrasi 009 |
-| `HandlingService` | `update(user, reportId, nextStatus \| activity, note?)` | `handling-service.ts` |
-| Detail (Petugas Instansi) | `myDispatch {id, confirmed, confirmedAt}` | penambah detail |
+| `HandlingService` | `start(officer, reportId, note?)`, `update(officer, reportId, body)` | `handling-service.ts` |
+| `Assignment` | `isAssigned(officerId, incidentId)` | `ensureAssignedPoliceOfficer` |
+| `Incident` | `applyStatus(IN_PROGRESS, actorId, note)` | `IncidentCommands.applyStatus` |
+
+Dihapus dari putaran pertama: `Dispatch.confirm()`, kegiatan `DISPATCH_CONFIRMED`, `TEAM_DEPARTED`, `SECTOR_PERSONNEL_DEPARTED` (tetap di enum agar riwayat lama terbaca).

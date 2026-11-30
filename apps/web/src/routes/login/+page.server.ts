@@ -32,7 +32,7 @@ export const actions: Actions = {
 			secure: false,
 			expires: new Date(res.body.expiresAt)
 		});
-		// Langkah 5: Admin Polres, Operator Polsek, dan Petugas Instansi ke Dasbor Laporan.
+		// Langkah 5: Admin Polres dan Admin Polsek ke Dasbor Laporan (petugas memakai aplikasi Android).
 		redirect(303, '/dashboard');
 	}
 };

@@ -84,3 +84,8 @@ tests/blackbox/
 ## Complexity Tracking
 
 Tidak ada pelanggaran constitution.
+
+
+## Amandemen 2026-11-30
+
+Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `AuthService.register` (validasi alamat wajib). Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.

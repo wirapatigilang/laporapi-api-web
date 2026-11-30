@@ -21,3 +21,8 @@ Catatan: UJ-07.07 menyiapkan Laporan Ditolak langsung di basis data uji karena U
 ## Converge
 
 FR-001–FR-008 punya kode dan kasus uji; tidak ada tugas tambahan. Hasil: **converged**.
+
+
+## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
+
+UJ-07.01–07.09: 9/9 lulus. Kasus yang berubah: UJ-07.01 (tombol Disposisi), UJ-07.05 (Admin Polsek), UJ-07.08 (Admin Polsek ditolak). Seluruh rangkaian: **135/135 lulus**.

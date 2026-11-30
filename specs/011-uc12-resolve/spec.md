@@ -1,73 +1,64 @@
-# Feature Specification: UC-12 Menyatakan Penanganan Selesai
+# Feature Specification: UC-12 Menyelesaikan Pemadaman
 
 **Feature Branch**: `011-uc12-resolve`
 
-**Created**: 2026-11-25
+**Created**: 2026-11-25 · **Diubah**: 2026-11-30 (sebelumnya "Menyatakan Penanganan Selesai" oleh Admin Polres)
 
-**Status**: Lolos Requirements Review, Preliminary Design Review, dan Critical Design Review (2026-11-25)
+**Status**: Putaran ulang 2026-11-30 lolos Requirements Review, Preliminary Design Review, Critical Design Review, dan Black Box Testing
 
-**Input**: Teks UC-12 dari `use-case-sementara.md` versi 5, FR-29, FR-30, FR-31, ASUMSI-20, ASUMSI-21, aturan R2 deteksi laporan ganda, domain model (Laporan, Kejadian, Riwayat Status, Notifikasi).
+**Input**: Requirement aplikasi mobile v0.7 (BR-04, BR-06, BR-07, BR-16, BR-17, FR-17, FR-21, FR-22, P-15), BPMN to-be lane Petugas Polres ("Menyelesaikan pemadaman api [Resolved]", pesan permintaan konfirmasi ke Warga), teks UC-12 versi 5 sebagai dasar, domain model (Laporan, Kejadian, Riwayat Status, Notifikasi).
 
-**Use case ICONIX**: UC-12 · **Aktor utama**: Admin Polres (amandemen 2026-11-25; sebelumnya Petugas Instansi) · **Lapis**: web dan API
+**Use case ICONIX**: UC-12 · **Aktor utama**: Petugas Polres · **Lapis**: API (tombol di aplikasi Android); web menampilkan status dan batas konfirmasi Warga.
 
-## Teks use case (sumber)
+## Teks use case (sumber, versi 2026-11-30)
 
-**Prasyarat:** Laporan berstatus Penanganan Berlangsung. **Hasil akhir:** Status Laporan menjadi Penanganan Selesai, tiket Kejadian ditutup, dan Warga menerima Notifikasi.
+**Prasyarat:** Kejadian berstatus Penanganan Berlangsung dan pengguna adalah Petugas Polres yang ditugaskan (UC-11). **Hasil akhir:** Status Kejadian menjadi Penanganan Selesai, waktu selesai tercatat sebagai dasar batas konfirmasi 3 hari, tiket Kejadian tetap terbuka, Warga diminta konfirmasi, dan pihak terkait menerima Notifikasi.
 
 Basic course:
-1. Setelah api padam dan Instansi melapor, Admin Polres menekan tombol Nyatakan Selesai di Halaman Detail Laporan.
-2. Sistem meminta konfirmasi. Tidak ada catatan penanganan yang wajib diisi.
-3. Admin Polres menekan "Ya, nyatakan selesai".
-4. Sistem mengubah status Laporan dan semua laporan gandanya menjadi Penanganan Selesai, mencatat Riwayat Status, dan menutup tiket Kejadian sehingga laporan baru di lokasi yang sama membuat Kejadian baru.
-5. Sistem mengirim Notifikasi "Laporan selesai, api sudah padam" ke Warga, Admin Polres, dan Operator Polsek wilayah.
+1. Petugas Polres membuka Kejadian di daftar tugas.
+2. Petugas Polres menekan Selesaikan Pemadaman setelah api padam dan boleh menulis catatan; aplikasi menampilkan dialog konfirmasi.
+3. Sistem memeriksa Petugas Polres yang ditugaskan dan status Penanganan Berlangsung.
+4. Sistem mengubah status laporan utama dan laporan ganda menjadi Penanganan Selesai, mencatat Riwayat Status, dan menyimpan waktu selesai pada Kejadian. Tiket Kejadian belum ditutup (BR-07).
+5. Sistem mengirim Notifikasi permintaan konfirmasi kepada setiap Warga pelapor (dengan keterangan penutupan otomatis 3 hari), dan Notifikasi "pemadaman selesai" kepada Admin Polres, Admin Polsek, Petugas Instansi penerima disposisi, dan personel Polsek yang dikerahkan.
 
 Alternate course:
-- **1a.** Status belum Penanganan Berlangsung: tombol tidak aktif dan API menolak.
-- **1b.** Operator Polsek atau Admin Polres mencoba: "tidak diizinkan"; hanya Instansi penanganan yang berhak.
+- **3a.** Status bukan Penanganan Berlangsung: "Status hanya boleh maju satu tahap"; status tetap.
+- **3b.** Bukan Petugas Polres yang ditugaskan, atau peran lain: tidak diizinkan.
+- **6a.** Laporan baru dalam 50 m dari Kejadian Penanganan Selesai: tidak digabung sebagai laporan ganda, membuat Kejadian baru (P-15, BR-17).
 
 ## Clarifications
 
-### Session 2026-11-25
+### Session 2026-11-30 (penyelarasan mobile v0.7 dan BPMN)
 
-- Q: Endpoint? → A: `POST /api/reports/:id/resolve` tanpa isi. `POST /api/reports/:id/status {nextStatus: RESOLVED}` (UC-11) memakai aturan yang sama.
-- Q: Petugas Instansi mana yang berhak? → A: Petugas dari Instansi yang menerima Penerusan untuk Kejadian tersebut (Petugas Instansi lain 403).
-- Q: Urutan pemeriksaan? → A: Peran (403) → status Penanganan Berlangsung (409) → Penerusan ke Instansinya (403), sejalan dengan UC-11.
-- Q: Pesan 409? → A: "Laporan berstatus [status]; penanganan belum berlangsung", atau "Penanganan sudah selesai" bila sudah Selesai.
-- Q: Isi Riwayat Status? → A: Satu entri Penanganan Selesai per Laporan dengan catatan nama Instansi.
+- Q: Siapa yang menyatakan selesai? → A: Petugas Polres yang ditugaskan (BR-06, BPMN). Masukan dosen 25 Nov ("yang menyatakan Penanganan Selesai adalah Polres") dimaknai sebagai Petugas Polres, bukan Admin Polres. **Perlu dikonfirmasi ke dosen pembimbing.**
+- Q: Endpoint? → A: `POST /api/reports/:id/resolve {note?}` atau `POST /api/reports/:id/status {nextStatus: "RESOLVED"}`; keduanya memakai aturan yang sama. Hanya `POLICE_OFFICER`.
+- Q: Apakah tiket ditutup? → A: Tidak. `incidents.is_open` tetap `true`, `incidents.resolved_at` diisi. Tiket ditutup oleh UC-13 (Laporan Ditutup).
+- Q: P-15 (laporan ganda pada Kejadian Resolved)? → A: Deteksi laporan ganda hanya memakai Kejadian terbuka yang statusnya bukan Penanganan Selesai; laporan baru membuat Kejadian baru. Keputusan kerja selaras BR-17.
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Petugas menyatakan selesai (Priority: P1)
+### User Story 1 - Petugas Polres menyelesaikan pemadaman (Priority: P1)
 
 **Acceptance Scenarios**:
-1. **Given** Kejadian Penanganan Berlangsung dengan laporan ganda, **When** Petugas Instansi menekan Nyatakan Selesai lalu Ya, **Then** Laporan dan laporan gandanya Penanganan Selesai, tiket ditutup, Warga/Admin/Operator Polsek menerima Notifikasi, dan dialog tidak berisi isian catatan.
-2. **Given** Kejadian sudah selesai, **When** Warga mengirim Laporan 30 m dari lokasinya, **Then** Kejadian baru dibuat.
+1. **Given** Kejadian Penanganan Berlangsung dengan laporan ganda, **When** Petugas Polres yang ditugaskan menyelesaikan, **Then** 200, laporan utama dan ganda Penanganan Selesai, tiket tetap terbuka, `resolved_at` terisi, riwayat mencatat Petugas Polres, setiap Warga menerima permintaan konfirmasi (menyebut penutupan otomatis 3 hari), Admin Polres, Admin Polsek, dan Petugas Instansi menerima Notifikasi; detail Warga `canClose = true` dan `autoCloseAt = resolvedAt + 72 jam`; web Admin Polres menampilkan batas konfirmasi tanpa tombol selesai. (UJ-12.01)
+2. **Given** Kejadian Penanganan Selesai, **When** laporan baru 30 m dikirim, **Then** Kejadian baru dibuat. (UJ-12.05)
 
-### User Story 2 - Penyelesaian yang ditolak (Priority: P1) — 1a, 1b, FR-29
+### User Story 2 - Penyelesaian yang ditolak (Priority: P1) — 3a, 3b
 
 **Acceptance Scenarios**:
-1. **Given** Petugas Ditugaskan, **When** Petugas membuka detail, **Then** tombol tidak aktif dan API 409.
-2. **Given** Penanganan Berlangsung, **When** Operator Polsek atau Admin Polres menyatakan selesai, **Then** 403.
-3. **Given** Penanganan Selesai, **When** status diubah lagi, **Then** 409.
-4. **Given** Laporan yang ditangani Instansi lain, **When** Petugas BPBD menyatakan selesai, **Then** 403.
+1. **Given** masih Petugas Ditugaskan, **When** diselesaikan, **Then** 409, status tetap. (UJ-12.02)
+2. **Given** Admin Polres, Admin Polsek, Petugas Instansi, **When** menyelesaikan lewat `/resolve` atau `/status`, **Then** 403. (UJ-12.03)
+3. **Given** Petugas Polres lain, atau sudah selesai, **When** menyelesaikan, **Then** 403 atau 409. (UJ-12.04)
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
-- **FR-001** (FR-30): `POST /api/reports/:id/resolve` MUST mengubah semua Laporan dalam Kejadian Penanganan Berlangsung menjadi Penanganan Selesai, mencatat riwayat, dan menutup Kejadian.
-- **FR-002** (FR-30): Notifikasi "… selesai, api sudah padam" MUST tersimpan untuk semua pelapor, Operator Polsek wilayah, dan Petugas Instansi penerima Penerusan.
-- **FR-003** (FR-30, amandemen 2026-11-25): Hanya Admin Polres; Petugas Instansi dan Operator Polsek 403.
-- **FR-004** (FR-29): Status selain Penanganan Berlangsung 409; Penanganan Selesai adalah status akhir.
-- **FR-005** (ASUMSI-20): Web MUST menampilkan tombol Nyatakan Selesai (aktif hanya pada Penanganan Berlangsung) dan dialog konfirmasi tanpa isian catatan.
+- **FR-001** (FR-21, BR-06): Penanganan Berlangsung → Penanganan Selesai MUST hanya oleh Petugas Polres yang ditugaskan, untuk seluruh Kejadian.
+- **FR-002** (BR-07, BR-16): Kejadian MUST tetap terbuka dan `resolved_at` MUST diisi sebagai dasar batas 72 jam.
+- **FR-003** (FR-17): Warga MUST menerima permintaan konfirmasi; petugas terkait menerima Notifikasi.
+- **FR-004** (P-15, BR-17): Deteksi laporan ganda MUST mengabaikan Kejadian Penanganan Selesai.
+- **FR-005**: Web MUST menampilkan status dan batas konfirmasi tanpa tombol Nyatakan Selesai.
 
 ## Success Criteria *(mandatory)*
-- **SC-001**: UJ-12.01–UJ-12.07 lulus.
-- **SC-002**: Uji iterasi 1–10 tetap lulus.
-
-## Amandemen 2026-11-25 (masukan dosen pembimbing)
-
-- Yang menyatakan Penanganan Selesai adalah **Admin Polres**, bukan Petugas Instansi. Petugas Instansi melaporkan di lapangan; Polres yang menutup laporan.
-- Tombol Nyatakan Selesai pindah ke panel Admin Polres (aktif hanya pada Penanganan Berlangsung) dan tidak lagi tampil untuk Petugas Instansi. Admin tidak perlu menjadi penerima Penerusan.
-- Dialog konfirmasi menampilkan perubahan status (Penanganan Berlangsung → Penanganan Selesai) dan akibatnya, tanpa isian catatan (ASUMSI-20 tetap).
-- Bagian Klarifikasi tentang "Petugas Instansi mana yang berhak" dan Acceptance Scenario 2 dan 4 di atas digantikan oleh amandemen ini.
-- Kasus uji diubah: UJ-12.01 (Admin menyatakan selesai lewat web), UJ-12.02 (tombol Admin tidak aktif pada Petugas Ditugaskan), UJ-12.04 (Petugas Instansi → 403, tombol tidak tampil), UJ-12.05 (penolakan Laporan Selesai → 409), UJ-12.07 (Admin menyatakan selesai tanpa Penerusan; Petugas Instansi → 403).
+- **SC-001**: UJ-12.01–UJ-12.05 lulus.
+- **SC-002**: Seluruh uji fitur lain tetap lulus (regresi).

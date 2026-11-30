@@ -40,3 +40,8 @@ tests/blackbox/uc02-sign-in.test.ts, tests/blackbox/web/uc02-login.test.ts
 ## Complexity Tracking
 
 Tidak ada pelanggaran.
+
+
+## Amandemen 2026-11-30
+
+Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `AuthService.canSignInFrom`, pesan 403. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.

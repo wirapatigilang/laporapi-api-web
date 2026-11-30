@@ -19,3 +19,9 @@ description: "Task list UC-03 Mengelola Akun Petugas"
 
 ## Phase 3: US3 Hak akses (P1)
 - [x] T008 [US3] Uji UJ-03.07
+
+
+## Amandemen 2026-11-30
+- [x] TA01 Sesuaikan kode (`OfficerAccountService`, halaman `/officers`) dengan spec amandemen
+- [x] TA02 Perbarui kasus uji: UJ-03.01, UJ-03.02 (diubah), UJ-03.07 (Admin Polsek), UJ-03.08 (baru)
+- [x] TA03 Regresi seluruh rangkaian (135/135 lulus)

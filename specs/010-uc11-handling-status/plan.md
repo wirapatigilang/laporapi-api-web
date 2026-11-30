@@ -1,27 +1,27 @@
-# Implementation Plan: UC-11 Memperbarui Status Penanganan
+# Implementation Plan: UC-11 Memulai Penanganan
 
-**Branch**: `010-uc11-handling-status` · **Date**: 2026-11-25 · **Spec**: [spec.md](spec.md)
+**Branch**: `010-uc11-handling-status` · **Date**: 2026-11-30 (putaran ulang) · **Spec**: [spec.md](spec.md)
 
 ## Summary
 
-Satu endpoint status/kegiatan untuk Petugas Instansi dan Operator Polsek, kegiatan konfirmasi dan keberangkatan, perubahan ke Penanganan Berlangsung, serta panel Petugas Instansi dan tombol keberangkatan Operator di web.
+Perubahan Petugas Ditugaskan → Penanganan Berlangsung oleh Petugas Polres yang ditugaskan, lewat API untuk aplikasi Android.
 
 ## Technical Context
 
-TypeScript, Bun 1.4.4, ElysiaJS 1.4, SvelteKit 3.4 + Svelte 5, PostgreSQL 16 (migrasi `010_activity_handling.sql`) · Uji: `bun test` + Playwright 1.63.
+TypeScript, Bun 1.4.4, ElysiaJS 1.4, PostgreSQL 16 (tabel `assignments`) · Uji: `bun test` (HTTP).
 
-## Constitution Check
+## Constitution Check (v2.0.0)
 
 | Prinsip | Status |
 |---|---|
 | I. Satu UC = satu fitur | Ya |
-| III. Konvensi bahasa | `HandlingService`, `DISPATCH_CONFIRMED`, `TEAM_DEPARTED`, `SECTOR_PERSONNEL_DEPARTED` |
-| V. Kontrak API bersama | Endpoint baru `POST /api/reports/:id/status` (dipakai juga Android bila diperlukan) |
-| VI. Black Box sebagai bukti | UJ-11.01–UJ-11.11 |
-| VII. Keamanan data | Petugas Instansi tidak melihat nomor HP Warga |
+| III. Konvensi bahasa | `HandlingService.start`, `ensureAssignedPoliceOfficer`; pesan Indonesia |
+| V. Kontrak API bersama | Endpoint `/status` tetap, peran diganti; `/confirm`, `/depart`, `/sector-depart` (putaran pertama) dihapus |
+| VI. Black Box sebagai bukti | UJ-11.01–UJ-11.06 (lapis API) |
 
 ## Design
 
-- `services/handling-service.ts`: `update` (validasi isian), `changeStatus`, `recordActivity`, `confirmDispatch`; `registerResolver` untuk UC-12; penambah detail `myDispatch`.
-- `routes/handling.ts`: `POST /api/reports/:id/status`.
-- Web `routes/reports/[id]`: aksi `?/handling` (`kind` = CONFIRMED, DEPARTED, IN_PROGRESS), panel Petugas Instansi, tombol Catat Keberangkatan Personel di panel Operator.
+- `services/handling-service.ts`: `update` (rute ke `start` atau resolver UC-12), `start`, `ensureAssignedPoliceOfficer` (403), `transitionError` (409), `broadcastIncident`.
+- `routes/handling.ts`: `POST /api/reports/:id/status` untuk `POLICE_OFFICER`.
+- Web: tombol status Petugas Instansi dihapus dari Halaman Detail Laporan (Petugas Instansi tidak memakai web lagi).
+- Sequence diagram: `iconix/uc11-sequence.puml` (draf, diperbarui 2026-11-30).

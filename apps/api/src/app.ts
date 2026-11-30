@@ -5,10 +5,10 @@ import { authRoutes } from "./routes/auth";
 import { dashboardRoutes } from "./routes/dashboard";
 import { notificationRoutes } from "./routes/notifications";
 import { reportRoutes } from "./routes/reports";
-import { dispatchRoutes } from "./routes/dispatch";
+import { dispositionRoutes } from "./routes/disposition";
 import { handlingRoutes } from "./routes/handling";
 import { officerRoutes } from "./routes/officers";
-import { standbyRoutes } from "./routes/standby";
+import { sectorRoutes } from "./routes/sector";
 import { verificationRoutes } from "./routes/verification";
 
 export function createApp() {
@@ -37,8 +37,8 @@ export function createApp() {
     .use(notificationRoutes)
     .use(dashboardRoutes)
     .use(verificationRoutes)
-    .use(standbyRoutes)
-    .use(dispatchRoutes)
+    .use(sectorRoutes)
+    .use(dispositionRoutes)
     .use(handlingRoutes)
     .use(officerRoutes);
 }

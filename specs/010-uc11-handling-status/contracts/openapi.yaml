@@ -1,33 +1,26 @@
 openapi: 3.1.0
-info: { title: Lapor Api — UC-11 Memperbarui Status Penanganan, version: 0.10.0 }
+info: { title: Lapor Api — UC-11 Memulai Penanganan, version: 2.0.0 }
+# Versi 2.0.0 (2026-11-30): hanya Petugas Polres yang ditugaskan; endpoint konfirmasi/berangkat instansi dihapus.
 paths:
   /api/reports/{id}/status:
     post:
-      summary: Status berikutnya atau kegiatan penanganan — Petugas Instansi (CONFIRMED, DEPARTED, IN_PROGRESS) dan Operator Polsek (DEPARTED)
+      summary: Petugas Polres mengubah status (IN_PROGRESS pada UC-11, RESOLVED pada UC-12)
       security: [{ bearer: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody:
         content:
           application/json:
-            schema:
-              type: object
-              description: Tepat satu dari nextStatus atau activity
-              properties:
-                nextStatus: { type: string, enum: [IN_PROGRESS, RESOLVED, ASSIGNED, VERIFIED, REJECTED, RECEIVED] }
-                activity: { type: string, enum: [CONFIRMED, DEPARTED] }
-                note: { type: string, maxLength: 500 }
+            schema: { type: object, required: [nextStatus], properties: { nextStatus: { enum: [IN_PROGRESS, RESOLVED] }, note: { type: string, maxLength: 500 } } }
       responses:
         "200":
-          description: Berhasil
+          description: Status berubah untuk seluruh Kejadian
           content:
             application/json:
-              example: { message: Penugasan dikonfirmasi, report: { id: "…", status: ASSIGNED, statusLabel: Petugas Ditugaskan } }
-        "403": { description: "Peran lain; Petugas Ditugaskan oleh selain Admin; Laporan tidak diteruskan ke Instansinya / di luar wilayah Polsek" }
+              example: { message: "Status menjadi Penanganan Berlangsung", report: { id: "…", status: IN_PROGRESS, statusLabel: Penanganan Berlangsung } }
+        "401": { description: Token tidak ada atau tidak sah }
+        "403": { description: "Bukan Petugas Polres; NOT_ASSIGNED — 'Anda bukan Petugas Polres yang ditugaskan pada laporan ini'" }
         "404": { description: Laporan tidak ditemukan }
-        "409": { description: "Melompat/mundur (INVALID_TRANSITION); status akhir (FINAL_STATUS); sudah dikonfirmasi (ALREADY_CONFIRMED)" }
-        "422": { description: "nextStatus/activity kosong, keduanya diisi, atau tidak dikenal" }
-  /api/reports/{id}:
-    get:
-      summary: (perubahan tambahan) Petugas Instansi — myDispatch { id, confirmed, confirmedAt }
+        "409": { description: "INVALID_TRANSITION — 'Status hanya boleh maju satu tahap: dari X ke Y, bukan Z' / 'Laporan sudah berstatus akhir (X)'" }
+        "422": { description: "fields.nextStatus 'Status tidak dikenal' / 'Petugas Polres hanya mengubah status menjadi Penanganan Berlangsung atau Penanganan Selesai'; fields.note maksimal 500 karakter" }
 components:
   securitySchemes: { bearer: { type: http, scheme: bearer } }

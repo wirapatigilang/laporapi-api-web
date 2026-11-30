@@ -39,3 +39,8 @@ Semua FR-001–FR-008 punya kode dan kasus uji. Tiga tugas perbaikan ditambahkan
 ## Uji ulang 25 November 2026 (aktor Pelapor menjadi Warga, peran `CITIZEN`)
 
 Seluruh uji Black Box dijalankan ulang setelah migrasi `005_rename_reporter_role.sql`: 54 dari 54 lulus (UC-01, UC-02 API dan web, UC-04).
+
+
+## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
+
+UJ-02.01–02.17: 17/17 lulus. Kasus yang berubah: UJ-02.02 (diubah), UJ-02.09 (Admin Polsek), UJ-02.17 (baru: tabel keputusan kanal). Seluruh rangkaian: **135/135 lulus**.

@@ -19,9 +19,9 @@ ver --> det : 409 'sudah diproses oleh [nama] pada [waktu]'
 else berhasil
 ver -> kjd : applyStatus(VERIFIED, admin)
 ver -> rws : record(STATUS, VERIFIED, admin)
-note over adm : 5. Notifikasi ke Warga (termasuk warga pengirim laporan ganda) dan Operator Polsek.
+note over adm : 5. Notifikasi ke Warga (termasuk warga pengirim laporan ganda) dan Admin Polsek.
 ver -> ntf : send(all reporters + sector operators)
-note over adm : 6. Halaman menampilkan status baru dan tombol Teruskan ke Instansi.
+note over adm : 6. Halaman menampilkan status baru dan tombol Disposisi.
 ver --> det : 200 updated report
 end
 det --> adm : status Laporan Diverifikasi

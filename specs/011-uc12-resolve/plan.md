@@ -1,22 +1,28 @@
-# Implementation Plan: UC-12 Menyatakan Penanganan Selesai
+# Implementation Plan: UC-12 Menyelesaikan Pemadaman
 
-**Branch**: `011-uc12-resolve` · **Date**: 2026-11-25 · **Spec**: [spec.md](spec.md)
+**Branch**: `011-uc12-resolve` · **Date**: 2026-11-30 (putaran ulang) · **Spec**: [spec.md](spec.md)
 
 ## Summary
 
-Endpoint penyelesaian yang menutup Kejadian, didaftarkan juga sebagai penyelesai `nextStatus = RESOLVED` pada UC-11, serta tombol Nyatakan Selesai dan dialog konfirmasi di web. Tanpa migrasi.
+Penanganan Berlangsung → Penanganan Selesai oleh Petugas Polres, tanpa menutup tiket; dasar batas konfirmasi Warga 72 jam.
 
-## Constitution Check
+## Technical Context
+
+TypeScript, Bun 1.4.4, ElysiaJS 1.4, PostgreSQL 16 (kolom `incidents.resolved_at`, migrasi 013) · Uji: `bun test` (HTTP) + Playwright (tampilan web).
+
+## Constitution Check (v2.0.0)
 
 | Prinsip | Status |
 |---|---|
 | I. Satu UC = satu fitur | Ya |
-| III. Konvensi bahasa | `ResolutionService.markResolved`; teks UI Indonesia |
-| V. Kontrak API bersama | Endpoint baru `POST /api/reports/:id/resolve` |
-| VI. Black Box sebagai bukti | UJ-12.01–UJ-12.07 |
+| III. Konvensi bahasa | `ResolutionService.markResolved`, `IncidentCommands.markResolved` |
+| V. Kontrak API bersama | `/resolve` tetap, peran diganti `POLICE_OFFICER`; tiket tidak ditutup (perubahan perilaku dicatat) |
+| VI. Black Box sebagai bukti | UJ-12.01–UJ-12.05 |
 
 ## Design
 
-- `services/resolution-service.ts`: `markResolved`; `registerResolver` ke `HandlingService`.
-- `routes/handling.ts`: `POST /api/reports/:id/resolve`.
-- Web `routes/reports/[id]`: tombol Nyatakan Selesai, dialog konfirmasi, aksi `?/resolve`.
+- `services/resolution-service.ts`: `markResolved` (memakai `ensureAssignedPoliceOfficer`, `transitionError`), mendaftar diri sebagai resolver `/status`.
+- `repositories/incident-repository.ts`: `markResolved(tx, id)` mengisi `resolved_at`.
+- `repositories/report-repository.ts`: `listOpen` mengecualikan Kejadian berstatus `RESOLVED` (P-15).
+- Web: tombol Nyatakan Selesai dan dialognya dihapus; kartu Penugasan menampilkan `close-deadline`.
+- Sequence diagram: `iconix/uc12-sequence.puml` (draf, diperbarui 2026-11-30).

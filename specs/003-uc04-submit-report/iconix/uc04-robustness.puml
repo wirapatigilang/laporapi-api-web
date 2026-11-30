@@ -15,7 +15,7 @@ control "Tandai 'Polsek belum ditentukan' bila Kecamatan tanpa Polsek [6a]" as c
 control "Cari Kejadian terbuka ≤ 50 m (Haversine)" as cGanda
 control "Buat nomor laporan" as cNomor
 control "Simpan Laporan, Kejadian, dan Riwayat Status" as cSimpan
-control "Kirim Notifikasi ke Admin Polres dan Operator Polsek" as cNotif
+control "Kirim Notifikasi ke Admin Polres dan Admin Polsek" as cNotif
 control "Kembalikan nomor laporan dan status" as cBalas
 control "Tolak: foto wajib / keterangan terlalu panjang [4a, 4c]" as cErrFoto
 control "Tolak: lokasi tidak terdeteksi [5d]" as cErrLok

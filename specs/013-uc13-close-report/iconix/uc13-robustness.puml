@@ -1,0 +1,46 @@
+@startuml
+left to right direction
+title Robustness Diagram UC-13 Menyatakan Pemadaman Selesai
+actor "Warga" as wrg
+actor "Waktu" as wkt
+boundary "Detail Laporan (Android)" as bDetail
+boundary "Dialog Konfirmasi" as bKonf
+control "Hitung batas konfirmasi (Penanganan Selesai + 3 hari)" as cBatas
+control "Periksa Laporan milik Warga [3d]" as cMilik
+control "Tolak: tidak diizinkan" as cErrIzin
+control "Periksa status Penanganan Selesai [3a–3c]" as cStatus
+control "Tolak: belum selesai / sudah ditutup / ditolak" as cErrStatus
+control "Ubah status Kejadian menjadi Laporan Ditutup" as cUbah
+control "Tutup tiket Kejadian" as cTutup
+control "Catat Riwayat Status (Warga atau Sistem)" as cCatat
+control "Kirim Notifikasi pelapor lain dan petugas" as cKirim
+control "Cari Kejadian Penanganan Selesai ≥ 72 jam [2a]" as cJatuh
+entity "Report (Laporan)" as eLaporan
+entity "Incident (Kejadian)" as eKejadian
+entity "StatusHistory (Riwayat Status)" as eRiwayat
+entity "Notification (Notifikasi)" as eNotif
+wrg --> bDetail
+bDetail --> cBatas
+cBatas --> eKejadian
+bDetail --> bKonf
+bKonf --> cMilik
+cMilik --> eLaporan
+cMilik --> cErrIzin
+cErrIzin --> bDetail
+cMilik --> cStatus
+cStatus --> eKejadian
+cStatus --> cErrStatus
+cErrStatus --> bDetail
+cStatus --> cUbah
+wkt --> cJatuh
+cJatuh --> eKejadian
+cJatuh --> cUbah
+cUbah --> eLaporan
+cUbah --> cTutup
+cTutup --> eKejadian
+cUbah --> cCatat
+cCatat --> eRiwayat
+cCatat --> cKirim
+cKirim --> eNotif
+cKirim --> bDetail
+@enduml
