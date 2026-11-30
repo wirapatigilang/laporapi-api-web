@@ -110,7 +110,7 @@
 						{#if fields.policeSectorId}<small class="field-error" data-testid="error-policeSectorId">{fields.policeSectorId}</small>{/if}
 					</label>
 				{/if}
-				<div class="buttons">
+				<div class="buttons form-actions">
 					<button type="button" class="ghost" onclick={() => (editing = null)}>Batal</button>
 					<button type="submit" class="primary" data-testid="save-account" disabled={busy}>Simpan</button>
 				</div>
@@ -165,9 +165,28 @@
 	th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #f6e9e2; }
 	th { background: #fffaf7; font-size: 12px; color: #7a6f69; }
 	.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
-	.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: start; }
-	.form label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: #5b524d; }
-	input, select { font: inherit; font-size: 14px; padding: 8px; border: 1px solid #dccfc8; border-radius: 8px; background: #fffdfc; }
+	.form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
+	.form label { display: grid; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: #5b524d; }
+	.form input, .form select {
+		box-sizing: border-box; width: 100%; min-width: 0; height: 44px; padding: 0 12px;
+		font: inherit; font-size: 14px; font-weight: 500; color: #2a201c;
+		border: 1px solid #dccfc8; border-radius: 10px; background-color: #fffdfc;
+		transition: border-color 0.15s, box-shadow 0.15s;
+	}
+	.form select {
+		appearance: none; -webkit-appearance: none; padding-right: 36px; text-overflow: ellipsis; cursor: pointer;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b5d57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+	}
+	.form input:hover, .form select:hover { border-color: #ff7a45; }
+	.form input:focus, .form select:focus { outline: none; border-color: #ff7a45; box-shadow: 0 0 0 3px #ffe6da; }
+	.form-actions { grid-column: 1 / -1; justify-content: flex-end; padding-top: 4px; }
+	.form-actions button { height: 44px; padding: 0 20px; border-radius: 10px; }
+	@media (max-width: 1100px) { .form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	@media (max-width: 560px) {
+		.form { grid-template-columns: 1fr; }
+		.form-actions button { flex: 1; }
+	}
 	.buttons { display: flex; gap: 8px; align-items: end; }
 	.buttons.end { justify-content: flex-end; }
 	button { font: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid transparent; }
