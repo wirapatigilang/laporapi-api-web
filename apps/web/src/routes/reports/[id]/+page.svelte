@@ -41,6 +41,7 @@
 		pendingPriority = p;
 		confirming = 'priority';
 	};
+	let officerChoice = $state('');
 	let showPhone = $state(false);
 	let showFieldCheck = $state(false);
 	let busy = $state(false);
@@ -105,7 +106,7 @@
 					<span class="group-label" id="grp-flow">Alur penanganan</span>
 					<div class="buttons">
 						<button type="button" class="primary" data-testid="verify-button" disabled={!canDecide || busy} title={canDecide ? undefined : 'Hanya untuk laporan berstatus Laporan Diterima'} onclick={() => (confirming = 'verify')}>Verifikasi</button>
-						<button type="button" class="primary" data-testid="dispose-button" disabled={!canDispose || busy} title={canDispose ? undefined : 'Hanya untuk laporan berstatus Laporan Diverifikasi'} onclick={() => (confirming = 'dispose')}>Disposisi dan Tugaskan</button>
+						<button type="button" class="primary" data-testid="dispose-button" disabled={!canDispose || busy} title={canDispose ? undefined : 'Hanya untuk laporan berstatus Laporan Diverifikasi'} onclick={() => { officerChoice = ''; confirming = 'dispose'; }}>Disposisi dan Tugaskan</button>
 					</div>
 				</div>
 				<div class="group" role="group" aria-labelledby="grp-contact">
@@ -220,7 +221,7 @@
 						{/each}
 					</div>
 					<label for="police-officer">Petugas Polres yang ditugaskan</label>
-					<select id="police-officer" name="policeOfficerId" data-testid="police-officer-select">
+					<select id="police-officer" name="policeOfficerId" data-testid="police-officer-select" class:empty={!officerChoice} bind:value={officerChoice}>
 						<option value="">Pilih Petugas Polres</option>
 						{#each data.policeOfficers as o (o.id)}
 							<option value={o.id}>{o.name}{o.activeAssignments ? ` (${o.activeAssignments} kejadian aktif)` : ''}</option>
@@ -538,7 +539,18 @@
 		.danger-zone { margin-left: 0; }
 	}
 	.stack { display: grid; gap: 6px; font-size: 14px; }
-	textarea { font: inherit; font-size: 14px; padding: 8px; border: 1px solid #dccfc8; border-radius: 8px; background: #fffdfc; }
+	textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid #dccfc8; border-radius: 8px; background: #fffdfc; }
+	select {
+		font: inherit; font-size: 14px; color: #22140f; width: 100%; box-sizing: border-box;
+		padding: 10px 40px 10px 12px; border: 1px solid #dccfc8; border-radius: 8px; cursor: pointer;
+		appearance: none; -webkit-appearance: none;
+		background: #fffdfc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23c2240f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;
+	}
+	select:hover, textarea:hover { border-color: #ffb08f; }
+	select:focus-visible, textarea:focus-visible { outline: none; border-color: #ff7a45; box-shadow: 0 0 0 3px rgba(255, 122, 69, 0.22); }
+	select.empty { color: #a8978c; }
+	select option { color: #22140f; }
+	.stack > label { font-weight: 600; margin-top: 6px; }
 	.field-error { color: #c92a2a; }
 	.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
 	.tag.standby { background: #d3f9d8; color: #2b8a3e; }
