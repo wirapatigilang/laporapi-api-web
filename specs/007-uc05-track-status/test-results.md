@@ -20,3 +20,8 @@ Catatan: UJ-05.04 menyiapkan status Petugas Ditugaskan di basis data uji; diuji 
 ## Converge
 
 FR-001–FR-005 punya kode dan kasus uji. Hasil: **converged**.
+
+
+## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
+
+UJ-05.01–05.08: 8/8 lulus. Kasus yang berubah: UJ-05.04 (nama Petugas Polres, `canClose: false`). Seluruh rangkaian: **135/135 lulus**.

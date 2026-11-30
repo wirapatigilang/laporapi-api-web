@@ -47,3 +47,48 @@ Temuan analyze:
 - **A-9.4 (rendah)**: Saat uji pertama, skrip menekan tombol sebelum halaman selesai aktif (hidrasi), sehingga dialog tidak terbuka. Skrip uji menunggu peta siap lebih dulu, seperti uji UC-07.
 
 Hasil: **lolos**.
+
+
+---
+
+# Putaran ulang 2026-11-30: penyelarasan requirement mobile v0.7 dan BPMN to-be
+
+## 1. Requirements Review (2026-11-30)
+
+Diperiksa: requirement mobile v0.7, kebutuhan API mobile, BPMN to-be, spec putaran pertama.
+
+| No | Temuan | Tindakan |
+|---|---|---|
+| RR-10.R1 | BR-11 dan BPMN: disposisi broadcast ke seluruh instansi, bertentangan dengan masukan dosen 25 Nov (Pilih Semua) | Mengikuti BR-11; dicatat untuk dikonfirmasi ke dosen |
+| RR-10.R2 | Aktor Petugas Polres baru; jumlah per Kejadian belum pasti (P-09) | Satu Petugas Polres (asumsi mobile) |
+| RR-10.R3 | Konfirmasi instansi dan penanda 60 menit tidak ada di requirement mobile (BR-18) | Dihapus |
+| RR-10.R4 | Daftar tugas Android (FR-20) belum punya endpoint | `GET /api/assignments` |
+
+Hasil: **lolos**.
+
+## 2. Preliminary Design Review (2026-11-30)
+
+Robustness diagram: `iconix/uc10-robustness.puml` (draf diperbarui penulis, menunggu tinjauan).
+
+| Langkah ↔ objek robustness | Cocok? |
+|---|---|
+| 1–3 ↔ Dialog Disposisi, "Ambil Instansi dan Petugas Polres", "Periksa Petugas Polres dipilih dan aktif" | Ya |
+| 4 ↔ "Simpan Disposisi seluruh Instansi", "Simpan Penugasan", "Ubah status Petugas Ditugaskan" | Ya |
+| 5 ↔ "Kirim Notifikasi Warga, Petugas Polres, Petugas Instansi, Admin Polsek" | Ya |
+
+Hasil: **lolos**.
+
+## 3. Critical Design Review (2026-11-30)
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Langkah ↔ pesan sequence (`iconix/uc10-sequence.puml`) | Cocok |
+| Pesan ↔ operasi class | `DispositionService.dispose`, `Agency.list`, `Dispatch.save`, `Assignment.save`, `Incident.applyStatus`, `NotificationService.send`, `AssignmentView.listAssignments` |
+| Skenario ↔ kontrak | 201, 403, 404, 409, 422 |
+| Requirement ↔ uji | UJ-10.01–10.07 |
+
+Hasil: **lolos**.
+
+## 4. Ringkasan pengujian
+
+UJ-10.01–10.07 lulus; seluruh rangkaian 135/135 lulus (lihat `test-results.md`).

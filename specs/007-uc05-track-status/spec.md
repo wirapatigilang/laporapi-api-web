@@ -77,3 +77,14 @@ Alternate course:
 ## Assumptions
 - Layar Riwayat, Detail Laporan, dan Notifikasi dibangun di aplikasi Android (Khoirul); iterasi ini menyediakan API-nya.
 - UJ-05.04 disiapkan lewat basis data uji sampai UC-10 tersedia, lalu diuji ulang di iterasi 9.
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- Detail Laporan Warga memuat `handlingOfficer { name }` (Petugas Polres yang ditugaskan) dan `handlingAgencies [{ name }]` (penerima disposisi), tanpa posisi petugas (FR-15, BR-14 mobile v0.7). Kolom `confirmed` pada instansi dihapus (BR-18).
+- Detail juga memuat `resolvedAt`, `autoCloseAt`, `canClose` (UC-13); saringan status menerima `CLOSED`.
+- Penutupan otomatis jatuh tempo dijalankan sebelum daftar dan detail dibaca.
+
+Kasus uji yang berubah: UJ-05.04 (nama Petugas Polres, `canClose: false`).

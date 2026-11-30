@@ -41,3 +41,8 @@ apps/api/src/{lib/status.ts, lib/activity.ts, repositories/incident-repository.t
 apps/web/src/routes/reports/[id]/{+page.server.ts, +page.svelte}
 tests/blackbox/web/uc07-verify.test.ts
 ```
+
+
+## Amandemen 2026-11-30
+
+Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `VerificationService.requestFieldCheck`, dialog verifikasi web. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.

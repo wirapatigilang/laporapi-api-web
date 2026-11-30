@@ -3,7 +3,7 @@ info: { title: Lapor Api — UC-06 Melihat Daftar dan Peta Laporan, version: 0.4
 paths:
   /api/incidents:
     get:
-      summary: Daftar Kejadian sesuai cakupan peran (Admin semua, Operator Polsek-nya, Petugas Instansi yang diteruskan)
+      summary: Daftar Kejadian sesuai cakupan peran (Admin Polres semua, Admin Polsek wilayahnya; sejak 2026-11-30 Petugas Instansi memakai GET /api/assignments). Butir memuat priority, priorityLabel, sectorPersonnelDeployed
       security: [{ bearer: [] }]
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/ReportStatus" } }
@@ -23,7 +23,7 @@ paths:
       responses: { "200": { description: text/event-stream } }
   /api/reports/{id}:
     get:
-      summary: Detail Laporan (Admin; Operator wilayahnya; Petugas Instansi yang diteruskan; Warga pemilik)
+      summary: Detail Laporan (Admin Polres; Admin Polsek wilayahnya; Petugas Polres yang ditugaskan; Petugas Instansi penerima disposisi atau personel Polsek yang ditugaskan; Warga pemilik)
       security: [{ bearer: [] }]
       responses:
         "200":
@@ -44,4 +44,4 @@ paths:
 components:
   securitySchemes: { bearer: { type: http, scheme: bearer } }
   schemas:
-    ReportStatus: { type: string, enum: [RECEIVED, VERIFIED, REJECTED, ASSIGNED, IN_PROGRESS, RESOLVED] }
+    ReportStatus: { type: string, enum: [RECEIVED, VERIFIED, REJECTED, ASSIGNED, IN_PROGRESS, RESOLVED, CLOSED] }

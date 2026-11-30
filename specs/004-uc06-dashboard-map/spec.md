@@ -101,3 +101,17 @@ Alternate course:
 ## Amandemen 2026-11-25 (masukan dosen pembimbing)
 
 - Peta dasar diganti dari OpenStreetMap biasa menjadi **citra satelit** agar tutupan lahan (hutan, sawah, kebun, permukiman) terlihat di sekitar titik laporan. Label nama tempat dan batas wilayah ditumpuk di atas citra. Kontrol lapisan di pojok kanan atas memungkinkan beralih ke tampilan Jalan (OpenStreetMap). Berlaku untuk peta Dasbor dan peta Detail Laporan karena keduanya memakai komponen peta yang sama.
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- Dasbor web hanya untuk Admin Polres (semua Kejadian) dan Admin Polsek (wilayahnya). Petugas Instansi dan Petugas Polres melihat Kejadian lewat `GET /api/assignments` di aplikasi Android (UC-10).
+- Daftar Kejadian memuat `priority`, `priorityLabel`, `sectorPersonnelDeployed`; Dasbor menampilkan tanda Darurat / Tidak Darurat / personel Polsek dikerahkan (UC-09). Tanda "Polsek sudah siaga" dan "belum direspons" dihapus.
+- Statistik: jumlah kejadian Darurat, "Selesai dan ditutup", dan "N menunggu konfirmasi Warga".
+- Status Laporan Ditutup (`CLOSED`) punya label, warna peta (#495057), dan pilihan saringan sendiri.
+- Peta dasar citra satelit (masukan dosen 25 Nov; constitution IV v2.0.0).
+- Nomor HP Warga tampil untuk Admin Polres, Admin Polsek, dan Petugas Polres (NFR-09 mobile).
+
+Kasus uji yang berubah: UJ-06.04 dan UJ-06.07 (Admin Polsek), UJ-06.10 (Admin Polsek di luar wilayah).

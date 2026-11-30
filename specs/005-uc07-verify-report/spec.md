@@ -98,3 +98,14 @@ Alternate course:
 ## Assumptions
 - Tombol Tolak (UC-08) ditambahkan pada iterasi 6; UJ-07.03 bagian tombol Tolak diuji ulang di sana.
 - Tombol Teruskan ke Instansi membuka formulir Penerusan pada iterasi 9 (UC-10).
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- Permintaan cek lapangan (1a) dikirim ke **Admin Polsek** wilayah; pesan "Permintaan cek lapangan dikirim ke Admin Polsek", kolom tanggapan `notifiedSectorAdmins`.
+- Dialog verifikasi menampilkan prioritas dari Admin Polsek ("Prioritas dari Admin Polsek: Darurat." atau "Admin Polsek belum menetapkan prioritas."). Verifikasi tidak menunggu prioritas (keputusan kerja terhadap gerbang paralel BPMN; konfirmasi Gilang).
+- Setelah verifikasi, tombol berikutnya adalah **Disposisi** (UC-10), menggantikan Teruskan ke Instansi.
+
+Kasus uji yang berubah: UJ-07.01 (tombol Disposisi), UJ-07.05 (Admin Polsek), UJ-07.08 (Admin Polsek ditolak).

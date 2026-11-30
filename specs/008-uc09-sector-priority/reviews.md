@@ -42,3 +42,48 @@ Temuan analyze:
 - **A-8.2 (rendah)**: Sequence memakai `findById` lalu memeriksa; diwujudkan dengan `lockByReport` agar pemeriksaan "belum ditolak" dan pencatatan tidak bertabrakan dengan penolakan bersamaan.
 
 Hasil: **lolos**.
+
+
+---
+
+# Putaran ulang 2026-11-30: penyelarasan requirement mobile v0.7 dan BPMN to-be
+
+## 1. Requirements Review (2026-11-30)
+
+Diperiksa: requirement mobile v0.7, kebutuhan API mobile, BPMN to-be, spec putaran pertama.
+
+| No | Temuan | Tindakan |
+|---|---|---|
+| RR-9.R1 | Aktor Operator Polsek diganti Admin Polsek; penyiagaan diganti prioritas Darurat/Tidak Darurat (BR-08) | Spec ditulis ulang |
+| RR-9.R2 | BPMN memakai gerbang paralel (+) yang membuat verifikasi menunggu Admin Polsek | Tidak diblokir; prioritas ditampilkan di dialog verifikasi. Keputusan kerja, konfirmasi Gilang |
+| RR-9.R3 | Siapa personel Polsek belum ada di model data | Petugas Instansi bersatuan Polsek (`police_sector_id`) |
+| RR-9.R4 | Penarikan personel (BR-10) belum punya langkah | Alternate 8a dan endpoint withdraw |
+
+Hasil: **lolos**.
+
+## 2. Preliminary Design Review (2026-11-30)
+
+Robustness diagram: `iconix/uc09-robustness.puml` (draf diperbarui penulis, menunggu tinjauan).
+
+| Langkah ↔ objek robustness | Cocok? |
+|---|---|
+| 1–4 ↔ Detail Laporan, "Simpan prioritas", "Catat kegiatan", "Beri tahu Admin Polres" | Ya |
+| 5–6 ↔ Dialog personel, "Periksa Darurat dan Diterima", "Simpan Penugasan", "Beri tahu personel" | Ya |
+| 8a ↔ "Periksa Ditolak", "Tandai penarikan", "Beri tahu personel" | Ya |
+
+Hasil: **lolos**.
+
+## 3. Critical Design Review (2026-11-30)
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Langkah ↔ pesan sequence (`iconix/uc09-sequence.puml`) | Cocok |
+| Pesan ↔ operasi class | `SectorPriorityService.setPriority/assignPersonnel/withdrawPersonnel`, `Incident.priority`, `Assignment.save/withdraw`, `StatusHistory.record`, `NotificationService.send` |
+| Skenario ↔ kontrak | 200/201, 403, 404, 409, 422 |
+| Requirement ↔ uji | UJ-09.01–09.06 |
+
+Hasil: **lolos**.
+
+## 4. Ringkasan pengujian
+
+UJ-09.01–09.06 lulus; seluruh rangkaian 135/135 lulus (lihat `test-results.md`).

@@ -1,7 +1,7 @@
 @startuml
 title Sequence Diagram UC-06 Melihat Daftar dan Peta Laporan
 autonumber
-actor "Admin Polres / Operator Polsek" as adm
+actor "Admin Polres / Admin Polsek" as adm
 boundary "DashboardPage (web)" as dsb
 control "ReportService" as lap
 entity "Incident" as kjd
@@ -33,5 +33,5 @@ nasa --> firms : hotspots
 firms --> lap : Hotspot[]
 lap -> lap : nearest distance (haversine)
 lap --> dsb : detail + EXIF/mismatch + hotspot hint
-note across : Nomor HP Warga ditampilkan lengkap untuk Operator Polsek [4a]. Bila FIRMS tidak dapat dihubungi, detail tetap tampil tanpa petunjuk titik panas.
+note across : Nomor HP Warga ditampilkan lengkap untuk Admin Polres dan Admin Polsek [4a]. Bila FIRMS tidak dapat dihubungi, detail tetap tampil tanpa petunjuk titik panas.
 @enduml

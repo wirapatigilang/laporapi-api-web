@@ -1,52 +1,55 @@
 @startuml
-title Sequence Diagram UC-13 Menutup Laporan
+title Sequence Diagram UC-13 Menyatakan Pemadaman Selesai
 autonumber
 actor "Warga" as wrg
-boundary "ReportDetailScreen (Android)" as lyr
-actor "AutoCloseJob" as jdw
-control "ClosureService" as tup
-entity "Report" as lpr
-entity "Incident" as kjd
+boundary "Aplikasi Android" as app
+control "ClosureService" as svc
+control "AutoCloseJob" as job
+entity "Report" as rpt
+entity "Incident" as inc
 entity "StatusHistory" as rws
 control "NotificationService" as ntf
-note over wrg : 1–3. Warga membuka Laporan Penanganan Selesai, menekan Tutup Laporan, lalu Ya, tutup laporan. 2c: Batal menutup dialog.
-wrg -> lyr : tekan Tutup Laporan, Ya
-lyr -> tup : POST /api/reports/:id/close
-note over wrg : 4. Sistem memeriksa peran, kepemilikan, laporan utama, dan status.
-alt 4d. role bukan CITIZEN / 4a. bukan milik Warga
-tup --> lyr : 403 forbidden
+note over wrg : 1. Warga membuka Detail Laporan berstatus Penanganan Selesai.
+wrg -> app : buka detail
+app -> svc : GET /api/reports/:id
+svc -> svc : autoCloseExpired()
+svc --> app : status, resolvedAt, autoCloseAt, canClose
+note over wrg : 2. Warga menekan Nyatakan Selesai, konfirmasi.
+wrg -> app : Nyatakan Selesai
+app -> svc : POST /api/reports/:id/close
+alt peran ≠ CITIZEN
+svc --> app : 403
+else
+svc -> svc : autoCloseExpired()
+svc -> rpt : findViewable(citizen, id)
+alt 3d. bukan laporannya
+svc --> app : 403 / 404
+else
+svc -> inc : lockByReport(id)
+alt 3a. status aktif
+svc --> app : 409 NOT_RESOLVED
+else 3b. CLOSED
+svc --> app : 409 ALREADY_CLOSED
+else 3c. REJECTED
+svc --> app : 409 ALREADY_PROCESSED
+else RESOLVED
+note over wrg : 4. Laporan Ditutup; tiket ditutup.
+svc -> inc : applyStatus(CLOSED, citizen)
+svc -> inc : close()
+svc -> rws : record(STATUS CLOSED)
+note over wrg : 5. Notifikasi.
+svc -> ntf : send(pelapor lain, Admin Polres, Admin Polsek, Petugas Polres)
+svc --> app : 200
 end
-tup -> kjd : primaryReportId == reportId?
-alt 4b. laporan ganda
-tup --> lyr : 409 'Status laporan ganda mengikuti laporan utama'
 end
-tup -> lpr : currentStatus == RESOLVED?
-alt 4c. bukan Penanganan Selesai
-tup --> lyr : 409 belum dinyatakan selesai / sudah ditutup
-else boleh
-note over wrg : 5–6. Status Laporan dan laporan ganda menjadi Laporan Ditutup; Admin Polres diberi Notifikasi.
-tup -> kjd : applyStatus(CLOSED, citizen)
-tup -> rws : record(STATUS, CLOSED, citizen)
-tup -> ntf : send(admins, 'Laporan ditutup oleh Warga')
-tup --> lyr : 200 updated report
 end
-note over wrg : 2a. Warga menekan Api Belum Padam dan mengisi alasan (pemeriksaan 4a–4d sama seperti di atas).
-lyr -> tup : POST /api/reports/:id/reject-closure {note}
-tup -> tup : validateNote(note)
-alt 2b. alasan kosong atau > 300 karakter
-tup --> lyr : 422 'Alasan wajib diisi, paling banyak 300 karakter'
-else alasan sah
-tup -> kjd : applyStatus(IN_PROGRESS, citizen)
-tup -> kjd : reopen()
-tup -> rws : record(STATUS, IN_PROGRESS, citizen, note)
-tup -> ntf : send(admins + operators + dispatched officers, 'api belum padam', note)
-tup --> lyr : 200 updated report
+== 2a. Penutupan otomatis ==
+job -> svc : autoCloseExpired() (tiap 1 menit)
+svc -> inc : cari RESOLVED dengan resolvedAt ≤ now − 72 jam
+loop setiap Kejadian jatuh tempo
+svc -> inc : lock; periksa ulang RESOLVED
+svc -> inc : applyStatus(CLOSED, Sistem, "Ditutup otomatis setelah 3 hari tanpa konfirmasi Warga")
+svc -> inc : close()
+svc -> ntf : send(semua Warga pelapor, petugas)
 end
-note over wrg : 3a. Penjadwal (setiap menit, juga sebelum Laporan dibaca) menutup Laporan yang 3 × 24 jam tidak ditanggapi.
-jdw -> tup : autoCloseExpired(now)
-tup -> lpr : listResolvedBefore(now − 72 jam)
-tup -> kjd : applyStatus(CLOSED, system)
-tup -> rws : record(STATUS, CLOSED, null, 'Ditutup otomatis setelah 3 hari')
-tup -> ntf : send(reporter + admins, 'Laporan ditutup otomatis')
-lyr --> wrg : tampilkan Laporan Ditutup
 @enduml

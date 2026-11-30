@@ -1,0 +1,59 @@
+@startuml
+title Sequence Diagram UC-09 Menetapkan Prioritas dan Mengerahkan Personel Polsek
+autonumber
+actor "Admin Polsek" as adm
+boundary "ReportDetailPage" as det
+control "SectorPriorityService" as svc
+entity "Incident" as inc
+entity "Assignment" as asg
+entity "StatusHistory" as rws
+control "NotificationService" as ntf
+control "DashboardStream (SSE)" as sse
+note over adm : 1. Admin Polsek membuka Notifikasi; Sistem membuka Halaman Detail Laporan.
+adm -> det : buka dari Notifikasi
+note over adm : 2–3. Memilih Darurat / Tidak Darurat, catatan, konfirmasi.
+adm -> det : pilih prioritas, "Ya, tetapkan"
+det -> svc : POST /api/reports/:id/priority {priority, note?}
+svc -> inc : lockByReport(id)
+alt 2b. Polsek Kejadian ≠ Polsek Admin
+svc --> det : 403
+else 2a. status ≠ RECEIVED
+svc --> det : 409 NOT_RECEIVED
+else boleh
+note over adm : 4. Prioritas disimpan; status tetap Laporan Diterima.
+svc -> inc : setPriority(priority, admin)
+svc -> rws : record(ACTIVITY PRIORITY_SET, note)
+svc -> ntf : send(Admin Polres, "Prioritas laporan X: Darurat")
+svc -> sse : broadcast(incident-updated)
+svc --> det : 200
+end
+note over adm : 5. Bila Darurat: Tugaskan Personel, pilih personel (Pilih Semua), konfirmasi.
+adm -> det : pilih personel, konfirmasi
+det -> svc : POST /api/reports/:id/sector-personnel {officerIds}
+alt 5b. kosong / bukan personel aktif Polsek sendiri
+svc --> det : 422
+else 5a. prioritas ≠ EMERGENCY
+svc --> det : 409 NOT_EMERGENCY
+else boleh
+note over adm : 6. Penugasan disimpan; personel diberi tahu.
+svc -> asg : save(SECTOR_PERSONNEL, officers)
+svc -> rws : record(ACTIVITY SECTOR_PERSONNEL_ASSIGNED)
+svc -> ntf : send(personel, "Penugasan darurat: laporan X")
+svc -> sse : broadcast(incident-updated)
+svc --> det : 201
+end
+note over adm : 7. Prioritas dan personel tampil di detail dan Dasbor Admin Polres.
+note over adm : 8a. Setelah laporan ditolak (UC-08): Tarik Personel.
+adm -> det : "Tarik Personel", konfirmasi
+det -> svc : POST /api/reports/:id/sector-personnel/withdraw
+alt status ≠ REJECTED
+svc --> det : 409 NOT_REJECTED
+else tidak ada personel aktif
+svc --> det : 409 NO_ACTIVE_PERSONNEL
+else boleh
+svc -> asg : withdraw(all active)
+svc -> rws : record(ACTIVITY SECTOR_PERSONNEL_WITHDRAWN)
+svc -> ntf : send(personel, "Penarikan personel: laporan X")
+svc --> det : 200
+end
+@enduml

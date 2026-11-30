@@ -89,7 +89,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         reportNumber: { type: string, example: LA-0001 }
-        status: { type: string, enum: [RECEIVED, VERIFIED, REJECTED, ASSIGNED, IN_PROGRESS, RESOLVED] }
+        status: { type: string, enum: [RECEIVED, VERIFIED, REJECTED, ASSIGNED, IN_PROGRESS, RESOLVED, CLOSED] }
         statusLabel: { type: string, example: Laporan Diterima }
         incidentId: { type: string }
         isDuplicate: { type: boolean }

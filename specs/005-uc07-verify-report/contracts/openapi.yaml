@@ -22,7 +22,7 @@ paths:
               example: { error: { code: ALREADY_PROCESSED, message: "Laporan sudah diproses oleh Admin Polres Sekadau pada 25 November 2026 10.09 WIB", currentStatus: VERIFIED, currentStatusLabel: Laporan Diverifikasi } }
   /api/reports/{id}/notes:
     post:
-      summary: Permintaan cek lapangan ke Operator Polsek (kegiatan FIELD_CHECK_REQUESTED, status tetap) — Admin Polres
+      summary: Permintaan cek lapangan ke Admin Polsek (kegiatan FIELD_CHECK_REQUESTED, status tetap) — Admin Polres
       security: [{ bearer: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody:
@@ -34,7 +34,7 @@ paths:
           description: Tercatat
           content:
             application/json:
-              example: { message: Permintaan cek lapangan dikirim ke Operator Polsek, notifiedOperators: 1 }
+              example: { message: Permintaan cek lapangan dikirim ke Admin Polsek, notifiedSectorAdmins: 1 }
         "403": { description: Bukan Admin Polres }
         "404": { description: Laporan tidak ditemukan }
         "409": { description: Status sudah bukan Laporan Diterima }

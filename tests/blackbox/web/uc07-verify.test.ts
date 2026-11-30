@@ -93,7 +93,7 @@ describe("UC-07 memverifikasi laporan", () => {
     expect(await page.locator('[data-testid="report-status"] [data-status="RECEIVED"]').count()).toBe(1);
   });
 
-  test("UJ-07.05 Admin meminta cek lapangan dengan catatan → tercatat sebagai kegiatan, status tetap, Operator diberi notifikasi", async () => {
+  test("UJ-07.05 Admin meminta cek lapangan dengan catatan → tercatat sebagai kegiatan, status tetap, Admin Polsek diberi notifikasi", async () => {
     const report = await submitReport(citizen);
     const page = await openDetailAsAdmin(report.id);
     await page.getByTestId("contact-button").click();

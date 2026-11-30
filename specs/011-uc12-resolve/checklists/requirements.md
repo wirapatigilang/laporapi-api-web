@@ -1,8 +1,9 @@
-# Specification Quality Checklist: UC-12 Menyatakan Penanganan Selesai
+# Specification Quality Checklist: UC-12 Menyelesaikan Pemadaman
 
-**Created**: 2026-11-25 · **Feature**: [spec.md](../spec.md)
+**Created**: 2026-11-25 · **Diubah**: 2026-11-30 · **Feature**: [spec.md](../spec.md)
 
-- [x] Langkah 1–5 dan alternate 1a, 1b punya skenario penerimaan
-- [x] Petugas Instansi yang berhak ditetapkan (penerima Penerusan)
-- [x] Akibat penutupan tiket pada deteksi laporan ganda tertulis
+- [x] Langkah 1–5 dan alternate 3a, 3b, 6a punya skenario penerimaan
+- [x] Tiket tetap terbuka dan dasar batas 72 jam ditetapkan
+- [x] P-15 (laporan ganda pada Kejadian Resolved) diputuskan sebagai keputusan kerja
+- [x] Konflik dengan masukan dosen 25 Nov dicatat di Clarifications
 - [x] Tidak ada [NEEDS CLARIFICATION] tersisa

@@ -60,7 +60,7 @@ alt tidak ada Kejadian terbuka
 lap -> lpr : save(number, RECEIVED)
 lap -> kjd : create(primaryReport = report)
 lap -> rws : record(STATUS, RECEIVED)
-note over pel : 9. Notifikasi ke Admin Polres dan Operator Polsek wilayah.
+note over pel : 9. Notifikasi ke Admin Polres dan Admin Polsek wilayah.
 lap -> ntf : notifyNewReport(report): admins + sector operators
 note across : Iterasi 3: NotificationService menyimpan Notification (dibaca lewat GET /api/notifications). Push (FCM) dan siaran SSE ke dasbor menyusul [SEPAKATI].
 lap --> lyr : 201 {report: {reportNumber, status: RECEIVED}, message}

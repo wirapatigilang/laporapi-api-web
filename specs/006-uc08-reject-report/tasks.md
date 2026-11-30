@@ -24,3 +24,9 @@ description: "Task list UC-08 Menolak Laporan"
 
 ## Phase 5: Uji ulang iterasi sebelumnya
 - [x] T009 UJ-07.03 memeriksa tombol Tolak; UJ-07.07 menyiapkan Laporan Ditolak lewat API penolakan
+
+
+## Amandemen 2026-11-30
+- [x] TA01 Sesuaikan kode (`RejectionService.reject`, tombol dan dialog Tolak Laporan) dengan spec amandemen
+- [x] TA02 Perbarui kasus uji: UJ-08.08 (ditulis ulang: menolak Laporan Diverifikasi → 409 dan tombol nonaktif), UJ-08.10 (Admin Polsek ditolak)
+- [x] TA03 Regresi seluruh rangkaian (135/135 lulus)

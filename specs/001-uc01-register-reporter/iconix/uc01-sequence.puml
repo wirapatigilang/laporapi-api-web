@@ -9,7 +9,7 @@ note over pel : 1–2. Warga mengisi nama, nomor HP, kata sandi lalu menekan Daf
 pel -> lyr : isi data, tekan Daftar
 lyr -> auth : POST /api/auth/register
 note over pel : 3. Sistem memeriksa format dan keunikan.
-auth -> auth : validateFormat(data)
+auth -> auth : validateFormat(data) ; alamat wajib (BR-12 mobile v0.7)
 alt 3a. format salah
 auth --> lyr : 422 + pesan per kolom
 else format benar

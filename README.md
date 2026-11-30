@@ -42,10 +42,12 @@ Kata sandi semua akun: `LaporApi#2026`
 | Peran | Nomor HP |
 |---|---|
 | Admin Polres | 081100000001 |
-| Operator Polsek Sekadau Hilir | 081100000002 |
-| Petugas Instansi (BPBD) | 081100000003 |
+| Admin Polsek Sekadau Hilir | 081100000002 |
+| Petugas Instansi (BPBD) — Android | 081100000003 |
+| Petugas Polres Sekadau — Android | 081100000004 |
+| Personel Polsek Sekadau Hilir (Petugas Instansi bersatuan Polsek) — Android | 081100000005 |
 
-Akun Warga dibuat lewat `POST /api/auth/register` (aplikasi Android), dan Warga tidak bisa masuk ke web.
+Akun Warga dibuat lewat `POST /api/auth/register` (aplikasi Android). Aplikasi web hanya untuk Admin Polres dan Admin Polsek; peran lain masuk dengan kanal `android`.
 
 ## Menjalankan uji Black Box
 

@@ -24,3 +24,8 @@ Tanggal: 2026-11-25 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4.32, SvelteKit 3.4 + S
 ## Converge
 
 Semua FR-001–FR-008 punya kode dan kasus uji; tidak ada tugas tambahan. Hasil: **converged**.
+
+
+## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
+
+UJ-06.01–06.12: 12/12 lulus. Kasus yang berubah: UJ-06.04 dan UJ-06.07 (Admin Polsek), UJ-06.10 (Admin Polsek di luar wilayah). Seluruh rangkaian: **135/135 lulus**.

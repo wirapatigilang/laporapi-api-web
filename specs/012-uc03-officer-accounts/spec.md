@@ -73,3 +73,15 @@ Alternate course:
 ## Success Criteria *(mandatory)*
 - **SC-001**: UJ-03.01–UJ-03.07 lulus.
 - **SC-002**: Seluruh uji iterasi 1–11 tetap lulus; UJ-02.06 diuji ulang lewat penonaktifan sungguhan (UJ-03.06).
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- Peran akun petugas: **Admin Polsek** (`SECTOR_ADMIN`, wajib Polsek), **Petugas Polres** (`POLICE_OFFICER`, tanpa satuan), dan **Petugas Instansi** (`AGENCY_OFFICER`, tepat satu dari Instansi atau Polsek; yang bersatuan Polsek adalah personel Polsek).
+- Formulir web memakai satu pilihan "Satuan" (`unit-select`: `agency:<id>` / `sector:<id>`). Pesan: "Pilih Polsek untuk Admin Polsek", "Pilih Instansi atau Polsek untuk Petugas Instansi", "Pilih salah satu: Instansi atau Polsek".
+- Label peran "Petugas Instansi (personel Polsek)" untuk Petugas Instansi bersatuan Polsek.
+- Skenario tambahan: Admin menambah Petugas Polres dan personel Polsek, lalu keduanya masuk lewat kanal android. (UJ-03.08)
+
+Kasus uji yang berubah: UJ-03.01, UJ-03.02 (diubah), UJ-03.07 (Admin Polsek), UJ-03.08 (baru).
