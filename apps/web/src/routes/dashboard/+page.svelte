@@ -94,34 +94,44 @@
 		</div>
 	</header>
 
-	<form class="filters" method="GET" data-testid="filters">
-		<label class="pill">
-			<span>Status</span>
-			<select name="status" value={data.filter.status ?? ''}>
-				<option value="">Semua</option>
-				{#each STATUS_ORDER as s}<option value={s}>{STATUS_LABELS[s]}</option>{/each}
-			</select>
-		</label>
-		{#if data.user.role !== 'SECTOR_ADMIN'}
-			<label class="pill">
-				<span>Kecamatan</span>
-				<select name="districtId" value={data.filter.districtId ?? ''}>
+	<form class="filters" method="GET" data-testid="filters" aria-label="Saring laporan">
+		<div class="filter-fields" class:compact={data.user.role === 'SECTOR_ADMIN'}>
+			<label class="field">
+				<span class="field-label">Status</span>
+				<select name="status" value={data.filter.status ?? ''}>
 					<option value="">Semua</option>
-					{#each data.districts as d}<option value={d.id}>{d.name}</option>{/each}
+					{#each STATUS_ORDER as s}<option value={s}>{STATUS_LABELS[s]}</option>{/each}
 				</select>
 			</label>
-			<label class="pill">
-				<span>Polsek</span>
-				<select name="policeSectorId" value={data.filter.policeSectorId ?? ''}>
-					<option value="">Semua</option>
-					{#each data.policeSectors as p}<option value={p.id}>{p.name}</option>{/each}
-				</select>
+			{#if data.user.role !== 'SECTOR_ADMIN'}
+				<label class="field">
+					<span class="field-label">Kecamatan</span>
+					<select name="districtId" value={data.filter.districtId ?? ''}>
+						<option value="">Semua</option>
+						{#each data.districts as d}<option value={d.id}>{d.name}</option>{/each}
+					</select>
+				</label>
+				<label class="field">
+					<span class="field-label">Polsek</span>
+					<select name="policeSectorId" value={data.filter.policeSectorId ?? ''}>
+						<option value="">Semua</option>
+						{#each data.policeSectors as p}<option value={p.id}>{p.name}</option>{/each}
+					</select>
+				</label>
+			{/if}
+			<label class="field">
+				<span class="field-label">Dari tanggal</span>
+				<input type="date" name="from" value={data.filter.from ?? ''} />
 			</label>
-		{/if}
-		<label class="pill"><span>Dari</span><input type="date" name="from" value={data.filter.from ?? ''} /></label>
-		<label class="pill"><span>Sampai</span><input type="date" name="to" value={data.filter.to ?? ''} /></label>
-		<button type="submit">Terapkan</button>
-		<a href="/dashboard" class="reset">Atur ulang</a>
+			<label class="field">
+				<span class="field-label">Sampai tanggal</span>
+				<input type="date" name="to" value={data.filter.to ?? ''} />
+			</label>
+		</div>
+		<div class="filter-actions">
+			<a href="/dashboard" class="btn-reset" aria-disabled={!filtered}>Atur ulang</a>
+			<button type="submit" class="btn-apply">Terapkan</button>
+		</div>
 	</form>
 	{#if data.filterError}<p class="alert" role="alert">{data.filterError}</p>{/if}
 
@@ -231,21 +241,39 @@
 	.bell svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 	.dot { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-primer); border: 2px solid #fff; }
 
-	.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-	.pill {
-		display: inline-flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 12px;
-		background: var(--latar-permukaan); border: 1px solid var(--garis-default); font-size: 12px; color: var(--teks-sekunder);
+	.filters {
+		display: flex; align-items: flex-end; gap: 16px; padding: 16px 18px; border-radius: 16px;
+		background: var(--latar-permukaan); border: 1px solid var(--garis-default);
 	}
-	.pill select, .pill input {
-		font: inherit; font-size: 14px; font-weight: 600; color: var(--teks-utama); border: 0; background: transparent; padding: 4px 6px; max-width: 170px;
+	.filter-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+	.filter-fields.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.field { display: grid; gap: 6px; min-width: 0; }
+	.field-label { font-size: 11px; font-weight: 700; letter-spacing: 0.88px; text-transform: uppercase; color: var(--teks-sekunder); }
+	.field select, .field input {
+		box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border-radius: 10px;
+		font: inherit; font-size: 14px; font-weight: 600; color: var(--teks-utama);
+		background-color: var(--latar-permukaan); border: 1px solid var(--garis-kuat);
+		transition: border-color 0.15s, box-shadow 0.15s;
 	}
-	.pill:focus-within { border-color: var(--brand-aksen); }
-	.pill input[type="date"] { width: 132px; }
-	button {
-		font: inherit; font-size: 14px; font-weight: 600; color: #fff; border: 0; border-radius: 12px; padding: 10px 18px; cursor: pointer;
-		background: var(--brand-gradasi); box-shadow: 0 8px 18px -10px rgba(229, 52, 26, 0.6);
+	.field select {
+		appearance: none; -webkit-appearance: none; padding-right: 36px; text-overflow: ellipsis; cursor: pointer;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b5d57' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
 	}
-	.reset { font-size: 14px; font-weight: 600; color: var(--brand-teks); text-decoration: none; }
+	.field input[type='date'] { cursor: text; }
+	.field select:hover, .field input:hover { border-color: var(--brand-aksen); }
+	.field select:focus, .field input:focus { outline: none; border-color: var(--brand-aksen); box-shadow: 0 0 0 3px var(--brand-lembut); }
+	.filter-actions { display: flex; gap: 8px; flex-shrink: 0; }
+	.btn-apply, .btn-reset {
+		box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px;
+		border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none;
+	}
+	.btn-apply { color: #fff; border: 0; background: var(--brand-gradasi); box-shadow: 0 8px 18px -10px rgba(229, 52, 26, 0.6); }
+	.btn-apply:hover { filter: brightness(1.05); }
+	.btn-reset { color: var(--brand-teks); background: var(--latar-permukaan); border: 1px solid var(--garis-kuat); }
+	.btn-reset:hover { background: var(--brand-lembut); border-color: var(--brand-aksen); }
+	.btn-reset[aria-disabled='true'] { color: var(--teks-redup); }
+	.btn-apply:focus-visible, .btn-reset:focus-visible { outline: 2px solid var(--brand-aksen); outline-offset: 2px; }
 	.alert { margin: 0; background: #fdecea; color: #a1180f; border-radius: 10px; padding: 10px 14px; }
 
 	.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -308,6 +336,12 @@
 	.warn { color: var(--brand-teks); }
 	.empty { padding: 32px; text-align: center; color: var(--teks-redup); margin: 0; border-top: 1px solid var(--garis-default); }
 
+	@media (max-width: 1280px) {
+		.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+		.filter-fields, .filter-fields.compact { display: contents; }
+		.filter-actions { grid-column: -2 / -1; }
+		.filter-actions > * { flex: 1; }
+	}
 	@media (max-width: 1100px) {
 		.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.panels { grid-template-columns: 1fr; }
@@ -317,5 +351,8 @@
 		.top { flex-direction: column; }
 		.top-actions { margin-left: 0; }
 		.stats { grid-template-columns: 1fr; }
+		.filters { padding: 14px; }
+		.filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.filter-fields .field:first-child, .filter-actions { grid-column: 1 / -1; }
 	}
 </style>
