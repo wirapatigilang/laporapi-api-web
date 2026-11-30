@@ -1,9 +1,9 @@
 # Dokumentasi Endpoint API Lapor Api
 
-Versi: 27 November 2026, disusun dari kode di cabang `main` repo `laporapi-api-web` (commit `1be3831`).
-API ini dipakai bersama oleh aplikasi web (Admin Polres, Operator Polsek, Petugas Instansi) dan aplikasi Android (Warga).
+Versi: 30 November 2026, disusun dari kode di cabang `claude/project-thread-z7kh5t` repo `laporapi-api-web` (penyelarasan requirement aplikasi mobile v0.7 dan BPMN to-be).
+API ini dipakai bersama oleh aplikasi web (Admin Polres, Admin Polsek) dan aplikasi Android (Warga, Petugas Polres, Petugas Instansi).
 
-> Status `CLOSED` (Laporan Ditutup, UC-13) dan pembatalan laporan oleh Warga **belum ada di kode**. Keduanya baru ada di spesifikasi, jadi belum tercantum di sini.
+> Perubahan besar dari versi 27 November: peran Petugas Polres dan Admin Polsek, status ketujuh `CLOSED`, prioritas Darurat dari Admin Polsek, disposisi ke seluruh instansi, daftar tugas petugas, penutupan laporan oleh Warga dan otomatis 3 hari. Endpoint `standby` dan `dispatches` dihapus.
 
 ---
 
@@ -24,9 +24,10 @@ API ini dipakai bersama oleh aplikasi web (Admin Polres, Operator Polsek, Petuga
 | Nilai | Aktor | Kanal |
 |---|---|---|
 | `CITIZEN` | Warga | Android saja |
-| `ADMIN` | Admin Polres | Web |
-| `SECTOR_OPERATOR` | Operator Polsek | Web |
-| `AGENCY_OFFICER` | Petugas Instansi | Web |
+| `ADMIN` | Admin Polres | Web saja |
+| `SECTOR_ADMIN` | Admin Polsek (sebelumnya `SECTOR_OPERATOR`) | Web saja |
+| `POLICE_OFFICER` | Petugas Polres | Android saja |
+| `AGENCY_OFFICER` | Petugas Instansi, termasuk personel Polsek (akun dengan `policeSector`, tanpa `agency`) | Android saja |
 
 ### 1.2 Status laporan (`status`)
 
@@ -34,16 +35,19 @@ API ini dipakai bersama oleh aplikasi web (Admin Polres, Operator Polsek, Petuga
 |---|---|---|
 | `RECEIVED` | Laporan Diterima | status awal |
 | `VERIFIED` | Laporan Diverifikasi | oleh Admin Polres |
-| `ASSIGNED` | Petugas Ditugaskan | otomatis saat Admin meneruskan ke instansi |
-| `IN_PROGRESS` | Penanganan Berlangsung | oleh Petugas Instansi |
-| `RESOLVED` | Penanganan Selesai | oleh Admin Polres, status akhir |
-| `REJECTED` | Laporan Ditolak | oleh Admin Polres dari status mana pun yang belum akhir, status akhir |
+| `ASSIGNED` | Petugas Ditugaskan | oleh Admin Polres saat disposisi dan penugasan Petugas Polres |
+| `IN_PROGRESS` | Penanganan Berlangsung | oleh Petugas Polres yang ditugaskan |
+| `RESOLVED` | Penanganan Selesai | oleh Petugas Polres yang ditugaskan; tiket masih terbuka, menunggu konfirmasi Warga |
+| `CLOSED` | Laporan Ditutup | oleh Warga pelapor, atau otomatis 72 jam setelah `RESOLVED`; status akhir |
+| `REJECTED` | Laporan Ditolak | oleh Admin Polres, hanya dari `RECEIVED`; status akhir |
 
-Urutan utama hanya boleh maju satu tahap: `RECEIVED → VERIFIED → ASSIGNED → IN_PROGRESS → RESOLVED`. Setiap respons yang memuat `status` juga memuat `statusLabel` (teks Indonesia siap tampil).
+Urutan utama hanya boleh maju satu tahap: `RECEIVED → VERIFIED → ASSIGNED → IN_PROGRESS → RESOLVED → CLOSED`. Laporan tidak dibuka ulang. Nilai status tetap huruf besar (dokumen mobile NFR-08 memakai huruf kecil; aplikasi Android perlu memetakan). Setiap respons yang memuat `status` juga memuat `statusLabel` (teks Indonesia siap tampil).
+
+Prioritas Kejadian (`priority`): `EMERGENCY` (Darurat) atau `NON_EMERGENCY` (Tidak Darurat), ditetapkan Admin Polsek saat `RECEIVED`; tidak mengubah status.
 
 ### 1.3 Laporan ganda dan Kejadian
 
-Laporan baru yang berjarak ≤ 50 m (Haversine) dari Kejadian yang masih terbuka digabung ke Kejadian itu (`isDuplicate: true`). Status selalu mengikuti laporan utama Kejadian. Aksi status (verifikasi, tolak, teruskan, dst.) boleh dikirim dengan ID laporan mana pun di Kejadian; yang berubah adalah semua laporan di Kejadian tersebut.
+Laporan baru yang berjarak ≤ 50 m (Haversine) dari Kejadian yang masih terbuka dan belum berstatus `RESOLVED` digabung ke Kejadian itu (`isDuplicate: true`). Status selalu mengikuti laporan utama Kejadian. Aksi status (verifikasi, tolak, disposisi, ubah status, tutup) boleh dikirim dengan ID laporan mana pun di Kejadian; yang berubah adalah semua laporan di Kejadian tersebut.
 
 ### 1.4 Bentuk galat
 
@@ -88,25 +92,36 @@ Semua galat memakai bentuk yang sama:
 | GET | `/api/reports/:id/photo` | semua (sesuai cakupan) | UC-05, UC-06 |
 | GET | `/api/notifications` | semua yang masuk | UC-05 |
 | POST | `/api/notifications/:id/read` | semua yang masuk | UC-05 |
-| GET | `/api/incidents` | ADMIN, SECTOR_OPERATOR, AGENCY_OFFICER | UC-06 |
-| GET | `/api/stream` (SSE) | ADMIN, SECTOR_OPERATOR, AGENCY_OFFICER | UC-06 |
-| GET | `/api/districts` | ADMIN, SECTOR_OPERATOR, AGENCY_OFFICER | UC-06 |
-| GET | `/api/police-sectors` | ADMIN, SECTOR_OPERATOR, AGENCY_OFFICER | UC-06 |
+| GET | `/api/incidents` | ADMIN, SECTOR_ADMIN | UC-06 |
+| GET | `/api/stream` (SSE) | ADMIN, SECTOR_ADMIN | UC-06 |
+| GET | `/api/districts`, `/api/police-sectors` | ADMIN, SECTOR_ADMIN | UC-06 |
 | POST | `/api/reports/:id/verify` | ADMIN | UC-07 |
 | POST | `/api/reports/:id/notes` | ADMIN | UC-07 |
 | GET | `/api/rejection-reasons` | ADMIN | UC-08 |
 | POST | `/api/reports/:id/reject` | ADMIN | UC-08 |
-| POST | `/api/reports/:id/standby` | SECTOR_OPERATOR | UC-09 |
+| GET | `/api/sector-personnel` | SECTOR_ADMIN | UC-09 |
+| POST | `/api/reports/:id/priority` | SECTOR_ADMIN | UC-09 |
+| POST | `/api/reports/:id/sector-personnel` | SECTOR_ADMIN | UC-09 |
+| POST | `/api/reports/:id/sector-personnel/withdraw` | SECTOR_ADMIN | UC-09 |
 | GET | `/api/agencies` | ADMIN | UC-10 |
-| POST | `/api/reports/:id/dispatches` | ADMIN | UC-10 |
-| POST | `/api/reports/:id/status` | AGENCY_OFFICER, SECTOR_OPERATOR, (ADMIN untuk `RESOLVED`) | UC-11 |
-| POST | `/api/reports/:id/resolve` | ADMIN | UC-12 |
+| GET | `/api/police-officers` | ADMIN | UC-10 |
+| POST | `/api/reports/:id/disposition` | ADMIN | UC-10 |
+| GET | `/api/assignments` | POLICE_OFFICER, AGENCY_OFFICER | UC-10 (daftar tugas Android) |
+| POST | `/api/reports/:id/status` | POLICE_OFFICER (yang ditugaskan) | UC-11, UC-12 |
+| POST | `/api/reports/:id/resolve` | POLICE_OFFICER (yang ditugaskan) | UC-12 |
+| POST | `/api/reports/:id/close` | CITIZEN (pelapor dalam Kejadian) | UC-13 |
 | GET | `/api/officers` | ADMIN | UC-03 |
 | POST | `/api/officers` | ADMIN | UC-03 |
 | PATCH | `/api/officers/:id` | ADMIN | UC-03 |
 | POST | `/api/officers/:id/deactivate` | ADMIN | UC-03 |
 
-Endpoint yang dipakai aplikasi Android (Warga): `register`, `login`, `me`, `POST /api/reports`, `GET /api/reports/mine`, `GET /api/reports/:id`, `GET /api/reports/:id/photo`, `GET /api/notifications`, `POST /api/notifications/:id/read`.
+Endpoint aplikasi Android:
+- Warga: `register`, `login`, `me`, `POST /api/reports`, `GET /api/reports/mine`, `GET /api/reports/:id`, `GET /api/reports/:id/photo`, `GET /api/notifications`, `POST /api/notifications/:id/read`, `POST /api/reports/:id/close`.
+- Petugas Polres: `login`, `me`, `GET /api/assignments`, `GET /api/reports/:id`, foto, notifikasi, `POST /api/reports/:id/status` (atau `/resolve`).
+- Petugas Instansi (termasuk personel Polsek): `login`, `me`, `GET /api/assignments`, `GET /api/reports/:id`, foto, notifikasi. Tidak ada tindakan status (BR-18).
+
+Padanan contoh endpoint di dokumen kebutuhan API mobile: `POST /auth/register` → `/api/auth/register`; `GET /reports/{no}` → `GET /api/reports/:id` (memakai UUID); `POST /incidents/{id}/close` → `POST /api/reports/:id/close`; `GET /assignments` → `GET /api/assignments`; `GET /incidents/{id}` → `GET /api/reports/:id`; `PATCH /incidents/{id}/status` → `POST /api/reports/:id/status`; `POST /devices` belum ada (menunggu P-08).
+
 
 ---
 
@@ -123,7 +138,7 @@ Request:
 | `name` | string | ya | 2–100 karakter |
 | `phoneNumber` | string | ya | nomor seluler Indonesia, dinormalkan ke `08…` |
 | `password` | string | ya | 8–200 karakter |
-| `address` | string/null | tidak | maks. 200 karakter |
+| `address` | string | **ya** (sejak 30 Nov, BR-12 mobile) | 1–200 karakter; kosong → `422` "Alamat wajib diisi" |
 
 ```json
 { "name": "Budi", "phoneNumber": "+6281234567890", "password": "rahasia123", "address": "Desa Mungguk" }
@@ -170,9 +185,9 @@ Respons `200`:
 }
 ```
 
-`policeSector` (`{id, name}`) terisi untuk Operator Polsek, `agency` (`{id, name}`) untuk Petugas Instansi.
+`policeSector` (`{id, name}`) terisi untuk Admin Polsek dan personel Polsek, `agency` (`{id, name}`) untuk Petugas Instansi.
 
-Galat: `422 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` ("Nomor HP atau kata sandi salah"), `403 ACCOUNT_INACTIVE`, `403 CHANNEL_NOT_ALLOWED` (Warga masuk dengan `channel: "web"`).
+Galat: `422 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` ("Nomor HP atau kata sandi salah"), `403 ACCOUNT_INACTIVE`, `403 CHANNEL_NOT_ALLOWED`: kanal `web` hanya untuk ADMIN dan SECTOR_ADMIN ("Akun ini hanya dapat dipakai di aplikasi Android"); kanal `android` hanya untuk CITIZEN, POLICE_OFFICER, AGENCY_OFFICER ("Akun admin hanya dapat dipakai di aplikasi web").
 
 ### `GET /api/auth/me` — Pengguna yang sedang masuk
 
@@ -265,8 +280,9 @@ Semua peran yang masuk, dengan cakupan:
 |---|---|
 | CITIZEN | laporan miliknya sendiri |
 | ADMIN | semua laporan |
-| SECTOR_OPERATOR | laporan di wilayah Polsek-nya |
-| AGENCY_OFFICER | laporan yang Kejadiannya sudah diteruskan ke instansinya |
+| SECTOR_ADMIN | laporan di wilayah Polsek-nya |
+| POLICE_OFFICER | Kejadian yang ditugaskan kepadanya |
+| AGENCY_OFFICER | Kejadian yang didisposisikan ke instansinya; personel Polsek: Kejadian yang ia ditugaskan atau yang didisposisikan (wilayah Polsek-nya) |
 
 Bentuk respons berbeda untuk Warga dan petugas.
 
@@ -289,32 +305,36 @@ Bentuk respons berbeda untuk Warga dan petugas.
       { "status": "RECEIVED", "statusLabel": "Laporan Diterima", "actorName": "Budi", "note": null, "createdAt": "..." },
       { "status": "VERIFIED", "statusLabel": "Laporan Diverifikasi", "actorName": "Admin Polres Sekadau", "note": null, "createdAt": "..." }
     ],
-    "handlingAgencies": [ { "name": "BPBD Kabupaten Sekadau", "confirmed": true } ]
+    "handlingOfficer": { "name": "Petugas Polres Sekadau" },
+    "handlingAgencies": [ { "name": "BPBD Kabupaten Sekadau" } ],
+    "resolvedAt": null, "autoCloseAt": null, "canClose": false
   },
   "hotspots": null
 }
 ```
 
 - `rejection` terisi bila ditolak: `{ "code": "PRANK", "reason": "Laporan iseng", "note": null }`.
-- `history` hanya berisi perubahan status (tanpa kegiatan internal petugas).
+- `history` hanya berisi perubahan status (tanpa kegiatan internal petugas). Perubahan oleh Sistem (penutupan otomatis) punya `actorName` kosong.
+- `canClose` `true` selama `RESOLVED`; `autoCloseAt` = `resolvedAt` + 72 jam.
 
-**Bentuk petugas (web):** semua isi di atas, ditambah:
+**Bentuk petugas (web dan Android petugas):** semua isi di atas, ditambah:
 
 | Field | Keterangan |
 |---|---|
 | `locationSource`, `deviceCoordinate`, `gpsAccuracy`, `photoCoordinate`, `photoCoordinateNote` | sumber dan nilai koordinat |
 | `hasLocationMismatch`, `locationMismatchMeters`, `locationMismatchNote` | selisih GPS dan EXIF |
 | `district`/`policeSector` | dengan `id`; `policeSectorNote` bila Polsek belum ditentukan |
-| `reporter` | `{ name, phoneNumber }`; `phoneNumber` `null` untuk Petugas Instansi |
+| `reporter` | `{ name, phoneNumber }`; `phoneNumber` tampil untuk ADMIN, SECTOR_ADMIN, POLICE_OFFICER; `null` untuk Petugas Instansi |
 | `incident` | `{ id, isOpen, openedAt, closedAt }` |
 | `isDuplicate`, `primaryReport` | `{ id, reportNumber }` bila laporan ini laporan ganda |
 | `duplicates` | daftar laporan lain di Kejadian yang sama |
 | `history` | status dan kegiatan: `{ id, type: "STATUS"/"ACTIVITY", status, statusLabel, activity, activityLabel, note, actorName, actorRole, createdAt }` |
 | `rejection` | seperti bentuk Warga |
-| `sectorStandby` | `{ at, by, note }` bila Polsek sudah siaga, selain itu `null` |
-| `dispatches` | daftar penerusan: `{ id, agency: {id, name}, dispatchedAt, dispatchedBy, note, confirmedAt, confirmedBy, state: "WAITING"/"CONFIRMED", stateLabel }` |
-| `isOverdue` | `true` bila belum ada instansi yang mengonfirmasi ≥ 60 menit (hanya untuk Admin) |
-| `myDispatch` | hanya Petugas Instansi: `{ id, confirmed, confirmedAt }` |
+| `priority` | `{ value, label, setAt, setBy }` atau `null` |
+| `sectorPersonnel` | personel Polsek yang ditugaskan: `{ id, name, phoneNumber, assignedAt, withdrawnAt }` |
+| `dispositions` | disposisi per instansi: `{ id, agency: {id, name}, dispatchedAt, dispatchedBy, note }` |
+| `policeOfficer` | Petugas Polres yang ditugaskan `{ id, name, phoneNumber, assignedAt }` atau `null` |
+| `resolvedAt`, `autoCloseAt` | waktu Penanganan Selesai dan batas penutupan otomatis |
 
 `hotspots` (petugas) berisi petunjuk titik panas NASA FIRMS dalam radius 5 km selama 2 hari terakhir:
 
@@ -327,7 +347,7 @@ Bentuk respons berbeda untuk Warga dan petugas.
 
 Bila layanan FIRMS tidak bisa dihubungi: `available: false`, `note: "Data titik panas tidak tersedia"`.
 
-Nilai `activity` di riwayat: `FIELD_CHECK_REQUESTED`, `SECTOR_STANDBY`, `AGENCY_ADDED`, `DISPATCH_CONFIRMED`, `TEAM_DEPARTED`, `SECTOR_PERSONNEL_DEPARTED`.
+Nilai `activity` di riwayat: `FIELD_CHECK_REQUESTED`, `PRIORITY_SET`, `SECTOR_PERSONNEL_ASSIGNED`, `SECTOR_PERSONNEL_WITHDRAWN`, `DISPOSITION_SENT` (nilai lama `SECTOR_STANDBY`, `AGENCY_ADDED`, `DISPATCH_CONFIRMED`, `TEAM_DEPARTED`, `SECTOR_PERSONNEL_DEPARTED` hanya muncul di data lama).
 
 Galat: `404 NOT_FOUND` (ID tidak ada atau bukan UUID), `403 FORBIDDEN` (di luar cakupan).
 
@@ -360,11 +380,11 @@ Menandai sudah dibaca. Respons `200`: `{ "notification": { ...sama seperti di at
 
 ---
 
-## 6. Dasbor petugas (web)
+## 6. Dasbor (web Admin Polres dan Admin Polsek)
 
 ### `GET /api/incidents` — Daftar Kejadian untuk peta (UC-06)
 
-Peran: ADMIN (semua), SECTOR_OPERATOR (wilayah Polsek-nya), AGENCY_OFFICER (yang diteruskan ke instansinya).
+Peran: ADMIN (semua), SECTOR_ADMIN (wilayah Polsek-nya). Petugas memakai `GET /api/assignments`.
 
 Query opsional: `status`, `districtId`, `policeSectorId`, `from` dan `to` (`YYYY-MM-DD`, WIB, menurut waktu lapor). Maks. 500 Kejadian.
 
@@ -380,7 +400,7 @@ Query opsional: `status`, `districtId`, `policeSectorId`, `from` dan `to` (`YYYY
       "district": { "id": "uuid", "name": "Sekadau Hilir" },
       "policeSector": { "id": "uuid", "name": "Polsek Sekadau Hilir" },
       "duplicateCount": 2, "hasLocationMismatch": false,
-      "sectorStandby": false, "isOverdue": false
+      "priority": "EMERGENCY", "priorityLabel": "Darurat", "sectorPersonnelDeployed": true
     }
   ]
 }
@@ -434,7 +454,7 @@ Galat: `404`, `409 ALREADY_PROCESSED` ("Laporan sudah diproses oleh <nama> pada 
 
 Body: `{ "note": "Mohon cek asap di Desa X" }` (wajib, maks. 500). Hanya saat `RECEIVED`, status tidak berubah.
 
-Respons `201`: `{ "message": "Permintaan cek lapangan dikirim ke Operator Polsek", "notifiedOperators": 1 }`.
+Respons `201`: `{ "message": "Permintaan cek lapangan dikirim ke Admin Polsek", "notifiedSectorAdmins": 1 }`.
 
 Galat: `422`, `404`, `409 ALREADY_PROCESSED`.
 
@@ -448,7 +468,7 @@ Kode yang tersedia: `CONTROLLED_BURNING`, `LOCATION_MISMATCH`, `UNCLEAR_PHOTO`, 
 
 ### `POST /api/reports/:id/reject` — Menolak laporan (UC-08)
 
-Boleh dari semua status yang belum akhir (`RECEIVED` sampai `IN_PROGRESS`).
+Hanya dari `RECEIVED` (BR-05 mobile v0.7, BPMN). Bila personel Polsek masih dikerahkan, Notifikasi ke Admin Polsek memintanya menarik personel.
 
 Body: `{ "reasonId": "uuid", "note": "opsional, wajib untuk OTHER, maks. 500" }`
 
@@ -462,89 +482,113 @@ Respons `200`:
 }
 ```
 
-Galat: `422` (`reasonId`, `note`), `404`, `409 ALREADY_PROCESSED` (sudah `REJECTED`/`RESOLVED`).
+Galat: `422` (`reasonId`, `note`), `404`, `409 ALREADY_PROCESSED` (status bukan `RECEIVED`).
 
 ---
 
-## 8. Penyiagaan Polsek (Operator Polsek)
+## 8. Prioritas dan personel Polsek (Admin Polsek, UC-09)
 
-### `POST /api/reports/:id/standby` — Menyiagakan personel (UC-09)
+Semua endpoint hanya SECTOR_ADMIN, untuk laporan di wilayah Polsek-nya (selain itu `403`).
 
-Body: `{ "note": "opsional, maks. 500" }`. Tidak mengubah status. Hanya laporan di wilayah Polsek operator.
+### `GET /api/sector-personnel`
 
-Respons `201`: `{ "message": "Personel Polsek disiagakan", "sectorStandby": true }`.
+`{ "personnel": [ { "id": "uuid", "name": "Personel Polsek Sekadau Hilir", "phoneNumber": "081100000005" } ] }`
 
-Galat: `404`, `403` (di luar wilayah), `409 REPORT_REJECTED`, `409 REPORT_RESOLVED`.
+### `POST /api/reports/:id/priority` — Menetapkan prioritas
+
+Body: `{ "priority": "EMERGENCY" | "NON_EMERGENCY", "note": "opsional, maks. 500" }`. Hanya saat `RECEIVED`; status tidak berubah. Admin Polres diberi Notifikasi.
+
+Respons `200`: `{ "message": "Prioritas ditetapkan: Darurat", "priority": "EMERGENCY", "priorityLabel": "Darurat" }`
+
+Galat: `422` (`priority`), `409 NOT_RECEIVED`.
+
+### `POST /api/reports/:id/sector-personnel` — Menugaskan personel ke lokasi
+
+Body: `{ "officerIds": ["uuid", ...] }`. Hanya kejadian `EMERGENCY` berstatus `RECEIVED`. Personel menerima Notifikasi "Penugasan darurat".
+
+Respons `201`: `{ "message": "Personel Polsek ditugaskan: ...", "sectorPersonnel": [...] }`
+
+Galat: `422` (`officerIds`: kosong, tidak dikenal, bukan personel aktif Polsek-nya), `409 NOT_RECEIVED`, `409 NOT_EMERGENCY`, `409 ALREADY_ASSIGNED`.
+
+### `POST /api/reports/:id/sector-personnel/withdraw` — Menarik personel
+
+Hanya setelah laporan `REJECTED`. Respons `200`: `{ "message": "1 personel Polsek ditarik", "sectorPersonnel": [...] }`. Galat: `409 NOT_REJECTED`, `409 NO_ACTIVE_PERSONNEL`.
 
 ---
 
-## 9. Penerusan ke instansi (Admin Polres)
+## 9. Disposisi dan penugasan Petugas Polres (Admin Polres, UC-10)
 
 ### `GET /api/agencies`
 
-```json
-{ "agencies": [ { "id": "uuid", "name": "BPBD Kabupaten Sekadau", "type": "BPBD" } ] }
-```
+`{ "agencies": [ { "id": "uuid", "name": "BPBD Kabupaten Sekadau", "type": "..." } ] }` — daftar penerima disposisi.
 
-`type`: `FIRE_DEPARTMENT`, `BPBD`, `MANGGALA_AGNI`, `ENVIRONMENT_AGENCY`, `MILITARY`.
+### `GET /api/police-officers`
 
-### `POST /api/reports/:id/dispatches` — Meneruskan laporan (UC-10)
+`{ "officers": [ { "id": "uuid", "name": "Petugas Polres Sekadau", "phoneNumber": "...", "activeAssignments": 0 } ] }`
 
-Boleh saat `VERIFIED`, `ASSIGNED`, atau `IN_PROGRESS`. Dari `VERIFIED` status otomatis menjadi `ASSIGNED`. Pada status lain, instansi hanya ditambahkan.
+### `POST /api/reports/:id/disposition` — Disposisi dan penugasan
 
-Body:
-
-```json
-{ "agencyIds": ["uuid-bpbd", "uuid-manggala"], "note": "opsional, maks. 500" }
-```
+Body: `{ "policeOfficerId": "uuid", "note": "opsional, maks. 500" }`. Hanya dari `VERIFIED`. Disposisi dikirim ke **seluruh** instansi (tidak dipilih), satu Petugas Polres ditugaskan, status menjadi `ASSIGNED`. Notifikasi ke Warga, Petugas Polres, seluruh Petugas Instansi (termasuk personel Polsek wilayah), dan Admin Polsek.
 
 Respons `201`:
 
 ```json
 {
-  "message": "Laporan diteruskan ke BPBD Kabupaten Sekadau, Manggala Agni",
+  "message": "Laporan didisposisikan ke 3 instansi dan ditugaskan kepada Petugas Polres Sekadau",
   "report": { "id": "uuid", "status": "ASSIGNED", "statusLabel": "Petugas Ditugaskan" },
-  "addedAgencies": ["BPBD Kabupaten Sekadau", "Manggala Agni"],
-  "skippedAgencies": [],
-  "dispatches": [ { "id": "uuid", "agency": { "id": "uuid", "name": "BPBD Kabupaten Sekadau" }, "dispatchedAt": "...", "dispatchedBy": "Admin Polres Sekadau", "note": null, "confirmedAt": null, "confirmedBy": null, "state": "WAITING", "stateLabel": "menunggu konfirmasi" } ]
+  "policeOfficer": { "id": "uuid", "name": "Petugas Polres Sekadau" },
+  "dispositions": [ { "id": "uuid", "agency": { "id": "uuid", "name": "BPBD Kabupaten Sekadau" }, "dispatchedAt": "...", "dispatchedBy": "Admin Polres Sekadau", "note": null } ]
 }
 ```
 
-Instansi yang sudah pernah diteruskan dilewati (masuk `skippedAgencies`).
+Galat: `422` (`policeOfficerId`: kosong, tidak dikenal, tidak aktif), `409 INVALID_STATUS`.
 
-Galat: `422` (`agencyIds` kosong atau tidak dikenal), `404`, `409 INVALID_STATUS` (belum diverifikasi atau sudah akhir), `409 ALREADY_DISPATCHED` (semua instansi sudah pernah diteruskan).
+### `GET /api/assignments` — Daftar tugas petugas (Android)
+
+Peran POLICE_OFFICER dan AGENCY_OFFICER. Query opsional `status`.
+
+```json
+{
+  "assignments": [
+    { "incidentId": "uuid", "reportId": "uuid", "reportNumber": "LA-0012",
+      "status": "ASSIGNED", "statusLabel": "Petugas Ditugaskan",
+      "priority": "EMERGENCY", "priorityLabel": "Darurat",
+      "latitude": -0.0345, "longitude": 110.9512, "district": { "name": "Sekadau Hilir" }, "reportedAt": "...",
+      "source": "POLICE_OFFICER", "assignedAt": "...", "withdrawn": false, "withdrawnAt": null,
+      "canUpdateStatus": true }
+  ]
+}
+```
+
+`source`: `POLICE_OFFICER` (penugasan Admin Polres), `SECTOR_PERSONNEL` (penugasan darurat Admin Polsek), `DISPOSITION` (disposisi ke instansi). `canUpdateStatus` hanya `true` untuk Petugas Polres yang ditugaskan pada status `ASSIGNED`/`IN_PROGRESS`.
 
 ---
 
-## 10. Penanganan dan penyelesaian
+## 10. Penanganan, penyelesaian, dan penutupan
 
-### `POST /api/reports/:id/status` — Memperbarui status penanganan (UC-11)
+### `POST /api/reports/:id/status` — Petugas Polres mengubah status (UC-11, UC-12)
 
-Isi **salah satu**: `nextStatus` (ganti status) atau `activity` (catat kegiatan tanpa ganti status). `note` opsional, maks. 500.
+Body: `{ "nextStatus": "IN_PROGRESS" | "RESOLVED", "note": "opsional, maks. 500" }`. Hanya Petugas Polres yang ditugaskan.
 
-| Siapa | Body | Syarat | Hasil |
-|---|---|---|---|
-| AGENCY_OFFICER | `{ "activity": "CONFIRMED" }` | instansinya menerima penerusan, status `ASSIGNED`/`IN_PROGRESS` | penugasan dikonfirmasi |
-| AGENCY_OFFICER | `{ "activity": "DEPARTED" }` | sama | kegiatan "Tim instansi berangkat" |
-| AGENCY_OFFICER | `{ "nextStatus": "IN_PROGRESS" }` | status `ASSIGNED` | status Penanganan Berlangsung (sekaligus konfirmasi bila belum) |
-| SECTOR_OPERATOR | `{ "activity": "DEPARTED" }` | wilayah Polsek-nya, status belum akhir | kegiatan "Personel Polsek berangkat" |
-| ADMIN | `{ "nextStatus": "RESOLVED" }` | status `IN_PROGRESS` | sama dengan `/resolve` |
+Respons `200`: `{ "message": "Status menjadi Penanganan Berlangsung", "report": { "id": "uuid", "status": "IN_PROGRESS", "statusLabel": "Penanganan Berlangsung" } }`
 
-Respons `200`:
+Galat (urutan pemeriksaan): `403` bukan Petugas Polres → `422` `nextStatus` tidak dikenal atau bukan `IN_PROGRESS`/`RESOLVED` → `404` → `403 NOT_ASSIGNED` "Anda bukan Petugas Polres yang ditugaskan pada laporan ini" → `409 INVALID_TRANSITION` "Status hanya boleh maju satu tahap: dari X ke Y, bukan Z".
 
-```json
-{ "message": "Status menjadi Penanganan Berlangsung", "report": { "id": "uuid", "status": "IN_PROGRESS", "statusLabel": "Penanganan Berlangsung" } }
-```
+### `POST /api/reports/:id/resolve` — Menyelesaikan pemadaman (UC-12)
 
-Galat: `422` (keduanya diisi atau kosong, nilai tidak dikenal), `403` (peran atau instansi tidak berhak; `nextStatus: "ASSIGNED"` selalu 403 karena hanya lewat penerusan), `404`, `409 INVALID_TRANSITION` (tidak maju satu tahap), `409 ALREADY_CONFIRMED`, `409 FINAL_STATUS`.
+Sama dengan `status` + `RESOLVED`. Body opsional `{ "note": "..." }`. Tiket Kejadian tetap terbuka; `resolvedAt` diisi. Warga menerima Notifikasi "pemadaman selesai, mohon konfirmasi".
 
-### `POST /api/reports/:id/resolve` — Menyatakan penanganan selesai (UC-12)
+Respons `200`: `{ "message": "Penanganan selesai, menunggu konfirmasi Warga", "report": { "status": "RESOLVED", ... } }`
 
-Peran: ADMIN. Tanpa body. Hanya dari `IN_PROGRESS`. Kejadian ditutup.
+### `POST /api/reports/:id/close` — Warga menyatakan pemadaman selesai (UC-13)
 
-Respons `200`: `{ "message": "Penanganan selesai", "report": { "id": "uuid", "status": "RESOLVED", "statusLabel": "Penanganan Selesai" } }`.
+Peran CITIZEN, pelapor mana pun dalam Kejadian (laporan utama atau laporan ganda). Tanpa body.
 
-Galat: `403` (bukan Admin), `404`, `409 INVALID_TRANSITION`.
+Respons `200`: `{ "message": "Laporan ditutup. Terima kasih atas konfirmasi Anda", "report": { "id": "uuid", "status": "CLOSED", "statusLabel": "Laporan Ditutup" } }`
+
+Galat: `403` (bukan Warga atau bukan laporannya), `404`, `409 NOT_RESOLVED` "Pemadaman belum dinyatakan selesai oleh Petugas Polres", `409 ALREADY_CLOSED` "Laporan sudah ditutup", `409 ALREADY_PROCESSED` "Laporan sudah ditolak".
+
+Penutupan otomatis: Kejadian `RESOLVED` yang `resolvedAt` ≤ sekarang − 72 jam ditutup Sistem (tiap 1 menit, dan sebelum laporan dibaca), catatan "Ditutup otomatis setelah 3 hari tanpa konfirmasi Warga".
 
 ---
 
@@ -569,9 +613,9 @@ Galat: `403` (bukan Admin), `404`, `409 INVALID_TRANSITION`.
 |---|---|---|---|
 | `name` | string | ya | 2–100 karakter |
 | `phoneNumber` | string | ya | unik, dinormalkan |
-| `role` | string | ya | `SECTOR_OPERATOR` atau `AGENCY_OFFICER` |
-| `policeSectorId` | uuid | bila `SECTOR_OPERATOR` | |
-| `agencyId` | uuid | bila `AGENCY_OFFICER` | |
+| `role` | string | ya | `SECTOR_ADMIN`, `POLICE_OFFICER`, atau `AGENCY_OFFICER` |
+| `policeSectorId` | uuid | wajib untuk `SECTOR_ADMIN`; untuk `AGENCY_OFFICER` bila personel Polsek | |
+| `agencyId` | uuid | untuk `AGENCY_OFFICER` bila petugas instansi | `AGENCY_OFFICER` wajib tepat satu dari `agencyId` atau `policeSectorId` |
 
 Respons `201`: `{ "message": "Akun petugas ditambahkan", "officer": {...}, "initialPassword": "Ab3dEf7hJk" }`. Kata sandi awal (10 karakter) hanya muncul sekali di respons ini.
 
@@ -594,8 +638,10 @@ Dibuat oleh `bun run db:migrate` (seed). Kata sandi semua akun: `LaporApi#2026` 
 | Peran | Nomor HP |
 |---|---|
 | Admin Polres | `081100000001` |
-| Operator Polsek Sekadau Hilir | `081100000002` |
-| Petugas BPBD | `081100000003` |
+| Admin Polsek Sekadau Hilir | `081100000002` |
+| Petugas BPBD (Android) | `081100000003` |
+| Petugas Polres Sekadau (Android) | `081100000004` |
+| Personel Polsek Sekadau Hilir (Android) | `081100000005` |
 
 Akun Warga dibuat sendiri lewat `POST /api/auth/register`.
 
@@ -603,7 +649,7 @@ Akun Warga dibuat sendiri lewat `POST /api/auth/register`.
 
 ## 13. Hal yang belum ada di API
 
-- Status `CLOSED` (Laporan Ditutup) dan UC-13: baru di spesifikasi.
-- Pembatalan laporan oleh Warga: baru di spesifikasi.
-- Push notification (FCM) ke Android: notifikasi baru tersimpan di basis data.
+- Pembatalan laporan oleh Warga (masukan dosen 25 Nov): belum di requirement mobile v0.7 maupun kode.
+- Push notification (FCM, P-08) dan `POST /devices`: notifikasi baru tersimpan di basis data.
+- Lupa kata sandi (P-11).
 - Swagger/OpenAPI otomatis dari Elysia: belum dipasang. Kontrak per use case ada di `specs/<fitur>/contracts/openapi.yaml`.
