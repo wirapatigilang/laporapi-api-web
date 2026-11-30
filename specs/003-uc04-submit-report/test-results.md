@@ -62,3 +62,8 @@ FR-001–FR-012 punya kode dan kasus uji; UJ-04.28 ditambahkan sebagai bukti RR-
 ## Uji ulang 25 November 2026 (aktor Pelapor menjadi Warga, peran `CITIZEN`)
 
 Seluruh uji Black Box dijalankan ulang setelah migrasi `005_rename_reporter_role.sql`: 54 dari 54 lulus (UC-01, UC-02 API dan web, UC-04).
+
+
+## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
+
+UJ-04.01–04.28: 28/28 lulus. Kasus yang berubah: UJ-04.01 (penerima Notifikasi Admin Polsek). Seluruh rangkaian: **135/135 lulus**.

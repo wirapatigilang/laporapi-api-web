@@ -1,0 +1,54 @@
+@startuml
+left to right direction
+title Robustness Diagram UC-10 Mendisposisikan Laporan dan Menugaskan Petugas Polres
+actor "Admin Polres" as adm
+boundary "Halaman Detail Laporan" as bDetail
+boundary "Dialog Disposisi" as bDialog
+boundary "Daftar Tugas (Android Petugas)" as bTugas
+control "Ambil daftar Instansi dan Petugas Polres aktif" as cAmbil
+control "Periksa Petugas Polres dipilih [3a]" as cPilih
+control "Minta Petugas Polres dipilih" as cErrPilih
+control "Periksa Petugas Polres aktif [3b]" as cAktif
+control "Periksa status Laporan Diverifikasi [4a]" as cStatus
+control "Tolak: status tidak sesuai" as cErrStatus
+control "Simpan Disposisi ke seluruh Instansi" as cDisposisi
+control "Simpan Penugasan Petugas Polres" as cTugas
+control "Ubah status Kejadian menjadi Petugas Ditugaskan" as cUbah
+control "Catat Riwayat Status (status dan kegiatan)" as cCatat
+control "Kirim Notifikasi Warga, Petugas Polres, Petugas Instansi, Admin Polsek" as cKirim
+control "Tampilkan Petugas Polres dan Instansi penerima" as cTampil
+entity "Agency (Instansi)" as eInstansi
+entity "User (Pengguna)" as eUser
+entity "Dispatch (Disposisi)" as eDisposisi
+entity "Assignment (Penugasan)" as ePenugasan
+entity "Incident / Report" as eKejadian
+entity "StatusHistory (Riwayat Status)" as eRiwayat
+entity "Notification (Notifikasi)" as eNotif
+adm --> bDetail
+bDetail --> bDialog
+bDialog --> cAmbil
+cAmbil --> eInstansi
+cAmbil --> eUser
+bDialog --> cPilih
+cPilih --> cErrPilih
+cErrPilih --> bDialog
+cPilih --> cAktif
+cAktif --> eUser
+cAktif --> cStatus
+cStatus --> eKejadian
+cStatus --> cErrStatus
+cErrStatus --> bDialog
+cStatus --> cDisposisi
+cDisposisi --> eDisposisi
+cDisposisi --> cTugas
+cTugas --> ePenugasan
+cTugas --> cUbah
+cUbah --> eKejadian
+cUbah --> cCatat
+cCatat --> eRiwayat
+cCatat --> cKirim
+cKirim --> eNotif
+cKirim --> cTampil
+cTampil --> bDetail
+ePenugasan --> bTugas : GET /api/assignments
+@enduml

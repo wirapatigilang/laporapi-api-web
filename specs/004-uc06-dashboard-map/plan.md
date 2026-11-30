@@ -40,3 +40,8 @@ apps/web/src/{lib/components/{AppHeader,LeafletMap,StatusBadge}.svelte, lib/stat
               routes/dashboard/{+page.server.ts,+page.svelte,stream/+server.ts}, routes/reports/[id]/...}
 tests/blackbox/{scenario.ts, firms-mock.ts, web/uc06-dashboard.test.ts}
 ```
+
+
+## Amandemen 2026-11-30
+
+Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `report-view.scopeFor`, `DashboardStream`, Dasbor web. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.

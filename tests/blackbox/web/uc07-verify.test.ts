@@ -19,9 +19,9 @@ beforeAll(async () => {
   await closeOpenIncidents();
   citizen = await newCitizen();
   adminToken = await tokens.admin();
-  operatorToken = await tokens.operator();
+  operatorToken = await tokens.sectorAdmin();
   [{ id: adminId }] = await db`SELECT id FROM users WHERE phone_number = ${SEED.admin}`;
-  [{ id: operatorId }] = await db`SELECT id FROM users WHERE phone_number = ${SEED.operator}`;
+  [{ id: operatorId }] = await db`SELECT id FROM users WHERE phone_number = ${SEED.sectorAdmin}`;
 });
 afterAll(async () => {
   stopFirmsMock();
@@ -37,16 +37,16 @@ async function openDetailAsAdmin(reportId: string) {
 }
 
 describe("UC-07 memverifikasi laporan", () => {
-  test("UJ-07.01 Admin memverifikasi laporan Laporan Diterima → status, riwayat, notifikasi, tombol Teruskan aktif", async () => {
+  test("UJ-07.01 Admin memverifikasi laporan Laporan Diterima → status, riwayat, notifikasi, tombol Disposisi aktif", async () => {
     const report = await submitReport(citizen);
     const page = await openDetailAsAdmin(report.id);
-    expect(await page.getByTestId("dispatch-button").isDisabled()).toBe(true);
+    expect(await page.getByTestId("dispose-button").isDisabled()).toBe(true);
     await page.getByTestId("verify-button").click();
     await page.getByTestId("confirm-dialog").waitFor();
     await page.getByTestId("confirm-yes").click();
     await page.waitForSelector('[data-testid="report-status"] [data-status="VERIFIED"]');
     expect(await page.getByTestId("action-result").innerText()).toBe("Laporan diverifikasi");
-    expect(await page.getByTestId("dispatch-button").isEnabled()).toBe(true);
+    expect(await page.getByTestId("dispose-button").isEnabled()).toBe(true);
     expect(await page.getByTestId("verify-button").isDisabled()).toBe(true);
     const last = page.getByTestId("history-item").last();
     expect(await last.innerText()).toContain("Laporan Diverifikasi");
@@ -93,7 +93,7 @@ describe("UC-07 memverifikasi laporan", () => {
     expect(await page.locator('[data-testid="report-status"] [data-status="RECEIVED"]').count()).toBe(1);
   });
 
-  test("UJ-07.05 Admin meminta cek lapangan dengan catatan → tercatat sebagai kegiatan, status tetap, Operator diberi notifikasi", async () => {
+  test("UJ-07.05 Admin meminta cek lapangan dengan catatan → tercatat sebagai kegiatan, status tetap, Admin Polsek diberi notifikasi", async () => {
     const report = await submitReport(citizen);
     const page = await openDetailAsAdmin(report.id);
     await page.getByTestId("contact-button").click();
@@ -103,7 +103,7 @@ describe("UC-07 memverifikasi laporan", () => {
     await page.fill("#fc-note", note);
     await page.getByRole("button", { name: "Kirim permintaan" }).click();
     await page.waitForSelector('[data-testid="history-item"][data-activity="FIELD_CHECK_REQUESTED"]');
-    expect(await page.getByTestId("action-result").innerText()).toBe("Permintaan cek lapangan dikirim ke Operator Polsek");
+    expect(await page.getByTestId("action-result").innerText()).toBe("Permintaan cek lapangan dikirim ke Admin Polsek");
     expect(await page.locator('[data-testid="history-item"][data-activity="FIELD_CHECK_REQUESTED"]').innerText()).toContain(note);
     expect(await statusOf(report.id)).toBe("RECEIVED");
     const h = await historyOf(report.id);
@@ -139,7 +139,7 @@ describe("UC-07 memverifikasi laporan", () => {
     expect(await statusOf(report.id)).toBe("REJECTED");
   });
 
-  test("UJ-07.08 Operator Polsek mencoba memverifikasi → 403, status tetap", async () => {
+  test("UJ-07.08 Admin Polsek mencoba memverifikasi → 403, status tetap", async () => {
     const report = await submitReport(citizen);
     const res = await api("POST", `/api/reports/${report.id}/verify`, {}, operatorToken);
     expect(res.status).toBe(403);

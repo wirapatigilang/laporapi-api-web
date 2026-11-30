@@ -44,3 +44,9 @@ description: "Task list UC-04 Mengirim Laporan Karhutla"
 
 ## Phase 9: Polish
 - [x] T021 Regresi UC-01, UC-02; `test-results.md`; converge
+
+
+## Amandemen 2026-11-30
+- [x] TA01 Sesuaikan kode (`NotificationService.notifyNewReport`, `ReportQueries.listOpen`) dengan spec amandemen
+- [x] TA02 Perbarui kasus uji: UJ-04.01 (penerima Notifikasi Admin Polsek)
+- [x] TA03 Regresi seluruh rangkaian (135/135 lulus)

@@ -47,3 +47,9 @@ description: "Task list UC-02 Masuk ke Sistem"
 - [x] T021 Halaman Masuk: label "Nomor HP", isian `type="tel"`
 - [x] T022 Akun *seed* tanpa email; uji memakai nomor HP *seed*
 - [x] T023 UJ-02.09 diubah (masuk dengan `+62…`), ditambah UJ-02.16 (isian email ditolak 401)
+
+
+## Amandemen 2026-11-30
+- [x] TA01 Sesuaikan kode (`AuthService.canSignInFrom`, pesan 403) dengan spec amandemen
+- [x] TA02 Perbarui kasus uji: UJ-02.02 (diubah), UJ-02.09 (Admin Polsek), UJ-02.17 (baru: tabel keputusan kanal)
+- [x] TA03 Regresi seluruh rangkaian (135/135 lulus)

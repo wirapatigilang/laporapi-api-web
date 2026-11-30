@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lapor Api – UC-02 Masuk ke Sistem
-  version: 0.2.0
+  version: 2.0.0  # 2026-11-30: kanal per peran (mobile v0.7 FR-03), peran baru
 paths:
   /api/auth/login:
     post:
@@ -29,7 +29,7 @@ paths:
                   expiresAt: { type: string, format: date-time }
                   user: { $ref: "#/components/schemas/SessionUser" }
         "401": { description: "3a Nomor HP atau kata sandi salah (code INVALID_CREDENTIALS)" }
-        "403": { description: "3b ACCOUNT_INACTIVE 'Akun Anda tidak aktif, hubungi Admin Polres' / 3c CHANNEL_NOT_ALLOWED 'Akun warga hanya dapat dipakai di aplikasi Android'" }
+        "403": { description: "3b ACCOUNT_INACTIVE 'Akun Anda tidak aktif, hubungi Admin Polres' / 3c CHANNEL_NOT_ALLOWED: web hanya ADMIN dan SECTOR_ADMIN ('Akun ini hanya dapat dipakai di aplikasi Android'); android hanya CITIZEN, POLICE_OFFICER, AGENCY_OFFICER ('Akun admin hanya dapat dipakai di aplikasi web')" }
         "422": { description: "Kolom wajib kosong atau channel tidak dikenal (VALIDATION_ERROR)" }
   /api/auth/me:
     get:
@@ -55,6 +55,6 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         phoneNumber: { type: string }
-        role: { type: string, enum: [CITIZEN, ADMIN, SECTOR_OPERATOR, AGENCY_OFFICER] }
+        role: { type: string, enum: [CITIZEN, ADMIN, SECTOR_ADMIN, POLICE_OFFICER, AGENCY_OFFICER] }
         policeSector: { type: [object, "null"], properties: { id: { type: string }, name: { type: string } } }
         agency: { type: [object, "null"], properties: { id: { type: string }, name: { type: string } } }

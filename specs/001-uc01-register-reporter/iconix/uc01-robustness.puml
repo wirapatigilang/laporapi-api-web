@@ -3,7 +3,7 @@ left to right direction
 title Robustness Diagram UC-01 Mendaftar Akun Warga
 actor "Warga" as pel
 boundary "Layar Daftar (Android)" as bDaftar
-control "Periksa kelengkapan dan format data" as cFormat
+control "Periksa kelengkapan dan format data (nama, nomor HP, alamat wajib, kata sandi)" as cFormat
 control "Normalkan nomor HP (08…) dan periksa belum terdaftar" as cUnik
 control "Hash kata sandi dan simpan Pengguna peran Warga" as cSimpan
 control "Kirim tanggapan berhasil" as cOk

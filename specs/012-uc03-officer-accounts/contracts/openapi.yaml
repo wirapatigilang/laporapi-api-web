@@ -1,9 +1,9 @@
 openapi: 3.1.0
-info: { title: Lapor Api — UC-03 Mengelola Akun Petugas, version: 0.12.0 }
+info: { title: Lapor Api — UC-03 Mengelola Akun Petugas, version: 2.0.0 }
 paths:
   /api/officers:
     get:
-      summary: Daftar akun Operator Polsek dan Petugas Instansi — Admin Polres
+      summary: Daftar akun Admin Polsek, Petugas Polres, dan Petugas Instansi — Admin Polres (2026-11-30)
       security: [{ bearer: [] }]
       responses:
         "200": { description: "{ officers: Officer[] }" }
@@ -20,15 +20,15 @@ paths:
               properties:
                 name: { type: string, minLength: 2, maxLength: 100 }
                 phoneNumber: { type: string, description: "Dinormalisasi ke 08…" }
-                role: { type: string, enum: [SECTOR_OPERATOR, AGENCY_OFFICER] }
-                policeSectorId: { type: string, format: uuid, description: Wajib untuk SECTOR_OPERATOR }
-                agencyId: { type: string, format: uuid, description: Wajib untuk AGENCY_OFFICER }
+                role: { type: string, enum: [SECTOR_ADMIN, POLICE_OFFICER, AGENCY_OFFICER] }
+                policeSectorId: { type: string, format: uuid, description: "Wajib untuk SECTOR_ADMIN; untuk AGENCY_OFFICER diisi bila personel Polsek (pilih salah satu dengan agencyId)" }
+                agencyId: { type: string, format: uuid, description: "AGENCY_OFFICER: tepat satu dari agencyId atau policeSectorId ('Pilih Instansi atau Polsek untuk Petugas Instansi' / 'Pilih salah satu: Instansi atau Polsek')" }
       responses:
         "201":
           description: Tersimpan
           content:
             application/json:
-              example: { message: Akun petugas ditambahkan, officer: { id: "…", name: Operator Nanga Taman, phoneNumber: "081234567890", role: SECTOR_OPERATOR, roleLabel: Operator Polsek, isActive: true, statusLabel: Aktif, policeSector: { id: "…", name: Polsek Nanga Taman }, agency: null }, initialPassword: "Kp7xR2mQwe" }
+              example: { message: Akun petugas ditambahkan, officer: { id: "…", name: Admin Polsek Nanga Taman, phoneNumber: "081234567890", role: SECTOR_ADMIN, roleLabel: Admin Polsek, isActive: true, statusLabel: Aktif, policeSector: { id: "…", name: Polsek Nanga Taman }, agency: null }, initialPassword: "Kp7xR2mQwe" }
         "403": { description: Bukan Admin Polres }
         "409": { description: "PHONE_TAKEN, fields.phoneNumber 'Nomor HP sudah dipakai'" }
         "422": { description: "fields.name / phoneNumber / role / policeSectorId / agencyId" }

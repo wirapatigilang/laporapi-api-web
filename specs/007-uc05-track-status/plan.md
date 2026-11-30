@@ -26,3 +26,8 @@ TypeScript, Bun 1.4.4, ElysiaJS 1.4, PostgreSQL 16 (tanpa migrasi) · Uji: `bun 
 - `services/report-view.ts`: `getDetail` mengalihkan Warga ke `citizenDetail`.
 - `routes/reports.ts`: `GET /api/reports/mine`. `routes/notifications.ts`: `POST /api/notifications/:id/read`.
 - Notifikasi verifikasi menyebut nama Admin (FR-16).
+
+
+## Amandemen 2026-11-30
+
+Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `citizen-view`, penambah detail `DispositionService` dan `ClosureService`. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.

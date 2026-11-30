@@ -6,7 +6,7 @@ paths:
       summary: Daftar Laporan milik Warga (terbaru lebih dulu)
       security: [{ bearer: [] }]
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [ALL, RECEIVED, VERIFIED, REJECTED, ASSIGNED, IN_PROGRESS, RESOLVED] } }
+        - { name: status, in: query, schema: { type: string, enum: [ALL, RECEIVED, VERIFIED, REJECTED, ASSIGNED, IN_PROGRESS, RESOLVED, CLOSED] } }
       responses:
         "200":
           description: Berhasil (kosong bila belum pernah melapor)

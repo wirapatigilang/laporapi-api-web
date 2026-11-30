@@ -56,3 +56,8 @@ Temuan analyze:
 - **A-3.2 (rendah)**: Polsek per Kecamatan masih data awal hasil asumsi (satu Polsek per Kecamatan); perlu konfirmasi Polres, tidak mengubah kode.
 
 Hasil: **lolos**, `implement` boleh dijalankan.
+
+
+## Tinjauan amandemen 2026-11-30
+
+Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`NotificationService.notifyNewReport`, `ReportQueries.listOpen`) dan kontrak diperiksa ulang. Hasil uji: UJ-04.01–04.28: 28/28 lulus.

@@ -1,31 +1,20 @@
-# Hasil Black Box Testing: UC-11 Memperbarui Status Penanganan
+# Hasil Black Box Testing: UC-11 Memulai Penanganan
 
-Tanggal: 2026-11-25 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, SvelteKit 3.4 + Svelte 5, PostgreSQL 16 (`lapor_api_test`), Chromium (Playwright 1.63) · Berkas uji: `tests/blackbox/web/uc11-handling.test.ts`
+Tanggal: 2026-11-30 (putaran ulang) · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, PostgreSQL 16 (`lapor_api_test`) · Berkas uji: `tests/blackbox/uc11-handling.test.ts`
 
 | Kode | Lapis | Skenario | Teknik | Masukan / kondisi | Hasil yang diharapkan | Status |
 |---|---|---|---|---|---|---|
-| UJ-11.01 | Web, API | US1-1 | UC | Petugas BPBD, Penerusan 61 menit | Penerusan terkonfirmasi + kegiatan; status tetap; "belum direspons" hilang; Notifikasi Warga menyebut "Petugas BPBD" tanpa posisi; nomor HP Warga tidak tampil | Lulus |
-| UJ-11.02 | Web | US1-2 | EP | Damkar setelah BPBD | Dua kegiatan konfirmasi; status tetap; konfirmasi ulang BPBD 409 | Lulus |
-| UJ-11.03 | Web | US1-3 | EP | Catat Keberangkatan + catatan | Kegiatan "Tim instansi berangkat" berisi catatan; status tetap | Lulus |
-| UJ-11.04 | Web | US1-4 | UC, ST | Mulai Penanganan | Penanganan Berlangsung; Notifikasi Warga (nama petugas) dan Admin | Lulus |
-| UJ-11.05 | API | US3-1 | ST | Diverifikasi → Penanganan Berlangsung | 409 "Status hanya boleh maju satu tahap …"; status tetap | Lulus |
-| UJ-11.06 | API | US3-2 | ST | Penanganan Berlangsung → Petugas Ditugaskan | 409; status tetap | Lulus |
-| UJ-11.07 | API | US3-3 | EP | Petugas BPBD pada Laporan untuk Manggala Agni | 403 (status dan konfirmasi); status tetap | Lulus |
-| UJ-11.08 | Web, API | US2-1 | EP | Operator, Laporan Diterima; Laporan di luar wilayah | Kegiatan "Personel Polsek berangkat"; status tetap; luar wilayah 403 | Lulus |
-| UJ-11.09 | API | US2-2 | ST | Operator, Laporan Ditolak | 409; tidak ada kegiatan | Lulus |
-| UJ-11.10 | Web, API | US3-4 | EP | Dasbor Petugas BPBD | Hanya Laporan yang diteruskan ke BPBD | Lulus |
-| UJ-11.11 | API | US3-5 | ST | Petugas BPBD / Operator: Diverifikasi → Petugas Ditugaskan | 403 "Status Petugas Ditugaskan hanya diberikan Admin Polres …"; status tetap | Lulus |
+| UJ-11.01 | API | US1-1 | UC | Petugas Polres yang ditugaskan, `IN_PROGRESS`, catatan "Tiba di lokasi, pemadaman dimulai" | 200; Penanganan Berlangsung; riwayat; Notifikasi Warga (nama, tanpa posisi), Admin Polres, Admin Polsek; `canUpdateStatus: true` | Lulus |
+| UJ-11.02 | API | US1-2 | UC | Dari laporan ganda | Laporan utama dan ganda Penanganan Berlangsung | Lulus |
+| UJ-11.03 | API | US2-1 | ST | Berlangsung → Berlangsung; → `ASSIGNED`; `DONE` | 409 dengan pesan maju satu tahap; 422; 422 | Lulus |
+| UJ-11.04 | API | US2-2 | EP | Petugas Polres lain | 403 `NOT_ASSIGNED`; detail 403 | Lulus |
+| UJ-11.05 | API | US2-3 | EP | Petugas BPBD, personel Polsek, Admin Polsek, Admin Polres | 403 | Lulus |
+| UJ-11.06 | API | US2-4 | DT | Laporan Diterima, Diverifikasi | 403 | Lulus |
 
-**Ringkasan:** 11 dari 11 lulus pada putaran pertama. Seluruh rangkaian: **118/118 lulus**.
+**Ringkasan:** 6 dari 6 lulus. Seluruh rangkaian setelah penyelarasan: **135/135 lulus**.
+
+Riwayat: putaran pertama (2026-11-25) menguji Petugas Instansi lewat web; kasus lama diganti seluruhnya.
 
 ## Converge
 
-FR-001–FR-006 punya kode dan kasus uji. Hasil: **converged**.
-
-## Uji ulang setelah amandemen 2026-11-25 (masukan dosen)
-
-| Kode | Masukan | Hasil yang diharapkan | Hasil |
-|---|---|---|---|
-| UJ-11.04 (diubah) | Mulai Penanganan, dialog konfirmasi, lalu Ya | Penanganan Berlangsung setelah konfirmasi; Notifikasi Warga dan Admin | Lulus |
-
-Seluruh rangkaian setelah amandemen: **134/134 lulus** (25 November 2026).
+FR-001–FR-004 punya kode dan kasus uji. Hasil: **converged**.

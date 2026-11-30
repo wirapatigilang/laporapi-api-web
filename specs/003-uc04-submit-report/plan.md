@@ -46,3 +46,8 @@ tests/blackbox/
 | Pelanggaran | Alasan | Alternatif lebih sederhana ditolak karena |
 |---|---|---|
 | Kunci *advisory* global saat menyimpan Laporan | Mencegah dua Kejadian untuk titik sama (RR-3.7) | Tanpa kunci, uji bersamaan dapat membuat Kejadian ganda |
+
+
+## Amandemen 2026-11-30
+
+Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `NotificationService.notifyNewReport`, `ReportQueries.listOpen`. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.

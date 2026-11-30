@@ -137,3 +137,14 @@ Alternate course: 3a (laporan berulang digabung lewat aturan 50 m), 3b (kirim ul
 ## Assumptions
 - Batas kecamatan dari data terbuka (`fityannugroho/idn-area-boundary`, bersumber dari Alf-Anas/batas-administrasi-indonesia); satu Polsek per Kecamatan sebagai data awal yang perlu dikonfirmasi ke Polres Sekadau.
 - Foto disimpan di penyimpanan berkas server (`UPLOAD_DIR`), bukan di basis data.
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- Notifikasi Laporan baru (langkah 9) dikirim ke Admin Polres dan **Admin Polsek** wilayah (peran `SECTOR_ADMIN`, BR-03 mobile v0.7).
+- **P-15** (keputusan kerja selaras BR-17): kandidat laporan ganda hanya Kejadian terbuka yang statusnya bukan Penanganan Selesai. Kejadian Penanganan Selesai atau Laporan Ditutup tidak menerima laporan ganda; laporan baru membuat Kejadian baru (diuji di UJ-12.05 dan UJ-13.07).
+- Enum status di kontrak bertambah `CLOSED`.
+
+Kasus uji yang berubah: UJ-04.01 (penerima Notifikasi Admin Polsek).

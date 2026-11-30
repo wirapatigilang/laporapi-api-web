@@ -26,3 +26,8 @@ Tabel Alasan Penolakan, endpoint daftar alasan dan penolakan Kejadian (menutup t
 - `services/rejection-service.ts`: `RejectionReasons.list/find`, `RejectionService.reject`, penambah detail `rejection`.
 - `routes/verification.ts`: `GET /api/rejection-reasons`, `POST /api/reports/:id/reject` (Admin).
 - Web `routes/reports/[id]`: load mengambil alasan untuk Admin pada Laporan Diterima; aksi `?/reject`; dialog tetap terbuka pada 422.
+
+
+## Amandemen 2026-11-30
+
+Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `RejectionService.reject`, tombol dan dialog Tolak Laporan. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.

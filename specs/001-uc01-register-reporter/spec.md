@@ -110,3 +110,15 @@ Warga yang belum punya akun mendaftar dari aplikasi Android agar dapat masuk dan
 ## Perubahan 25 November 2026: alamat Warga
 
 Menyesuaikan requirement tim mobile v0.5 (BR-11, FR-01): pendaftaran boleh menyertakan `address` (teks, maksimal 200 karakter). Di API kolom ini **opsional** agar kontrak lama tetap berlaku; layar Android boleh mewajibkannya. Alamat lebih dari 200 karakter → 422 "Alamat maksimal 200 karakter" pada kolom `address`. Disimpan di `users.address` (migrasi 011) dan ikut dikembalikan pada respons daftar dan `GET /api/auth/me`. Kasus uji: UJ-01.11.
+
+
+## Amandemen 2026-11-30 (requirement mobile v0.7 + BPMN to-be)
+
+Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan API mobile, BPMN to-be, constitution v2.0.0.
+
+- **Alamat wajib** (BR-12, FR-01 mobile v0.7): kolom `address` wajib diisi, 1–200 karakter setelah dipangkas. Kosong → 422 "Alamat wajib diisi"; > 200 → 422 "Alamat maksimal 200 karakter". Menggantikan ketetapan sebelumnya (alamat opsional, mobile v0.5).
+- Skenario tambahan: **Given** data lengkap termasuk alamat 200 karakter, **When** mendaftar, **Then** 201; **Given** alamat kosong atau 201 karakter, **Then** 422 pada kolom `address`. (UJ-01.11)
+- UJ-01.10 (semua kolom kosong) kini juga mengharapkan pesan pada kolom alamat.
+- Enum peran pada `PublicUser` menjadi `CITIZEN`, `ADMIN`, `SECTOR_ADMIN`, `POLICE_OFFICER`, `AGENCY_OFFICER`.
+
+Kasus uji yang berubah: UJ-01.10 (diubah: pesan alamat), UJ-01.11 (ditulis ulang: alamat wajib, nilai batas 200/201 karakter).

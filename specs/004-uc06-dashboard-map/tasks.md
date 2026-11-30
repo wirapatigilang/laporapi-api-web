@@ -29,3 +29,9 @@ description: "Task list UC-06 Melihat Daftar dan Peta Laporan"
 ## Phase 5: US3 Siaran Laporan baru (P2)
 - [x] T013 [US3] `GET /api/stream`, siaran dari `ReportService.submit`, penerus `routes/dashboard/stream`, `EventSource` di dasbor
 - [x] T014 [US3] Uji UJ-06.05
+
+
+## Amandemen 2026-11-30
+- [x] TA01 Sesuaikan kode (`report-view.scopeFor`, `DashboardStream`, Dasbor web) dengan spec amandemen
+- [x] TA02 Perbarui kasus uji: UJ-06.04 dan UJ-06.07 (Admin Polsek), UJ-06.10 (Admin Polsek di luar wilayah)
+- [x] TA03 Regresi seluruh rangkaian (135/135 lulus)

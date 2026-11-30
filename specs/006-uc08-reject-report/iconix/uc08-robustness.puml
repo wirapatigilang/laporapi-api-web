@@ -8,11 +8,11 @@ control "Ambil pilihan Alasan Penolakan" as cAlasan
 control "Tutup dialog tanpa perubahan [3c]" as cBatal
 control "Periksa alasan dipilih; catatan wajib bila 'Lainnya' [3a, 3b]" as cWajib
 control "Minta alasan atau catatan diisi" as cErr
-control "Periksa Laporan masih aktif (belum Ditolak atau Selesai) [1b]" as cStatus
+control "Periksa status Laporan Diterima [1b]" as cStatus
 control "Ubah status Laporan dan laporan ganda menjadi Laporan Ditolak, simpan alasan [4a]" as cUbah
 control "Tutup tiket Kejadian" as cTutup
 control "Catat Riwayat Status" as cRiwayat
-control "Kirim Notifikasi berisi alasan ke Warga, Operator Polsek, dan Petugas Instansi penerima Penerusan [1a]" as cNotif
+control "Kirim Notifikasi berisi alasan ke Warga dan Admin Polsek; minta penarikan bila personel Polsek dikerahkan [1a]" as cNotif
 control "Tampilkan status baru" as cTampil
 entity "RejectionReason (Alasan Penolakan)" as eAlasan
 entity "Incident (Kejadian)" as eKejadian

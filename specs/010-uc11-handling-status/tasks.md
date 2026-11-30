@@ -1,19 +1,19 @@
 ---
-description: "Task list UC-11 Memperbarui Status Penanganan"
+description: "Task list UC-11 Memulai Penanganan (putaran ulang 2026-11-30)"
 ---
 
-# Tasks: UC-11 Memperbarui Status Penanganan
+# Tasks: UC-11 Memulai Penanganan
 
 **Tests**: Wajib (constitution VI).
 
-## Phase 1: Setup
-- [x] T001 Migrasi `010_activity_handling.sql`; label kegiatan
+## Phase 1: US1 Petugas Polres memulai penanganan (P1) 🎯
+- [x] T001 [US1] `HandlingService.update/start`, `ensureAssignedPoliceOfficer`; route `/status` untuk `POLICE_OFFICER`
+- [x] T002 [US1] Notifikasi Warga, Admin Polres, Admin Polsek
+- [x] T003 Hapus endpoint dan tombol konfirmasi/berangkat instansi serta keberangkatan Polsek
 
-## Phase 2: US1 + US3 Petugas Instansi (P1) 🎯
-- [x] T002 [US1] `HandlingService` (validasi, urutan pemeriksaan, konfirmasi, keberangkatan, Mulai Penanganan); route `POST /api/reports/:id/status`
-- [x] T003 [US1] Panel Petugas Instansi, aksi `?/handling`, `myDispatch`
-- [x] T004 [US1/US3] Uji UJ-11.01–11.07, 11.10, 11.11
+## Phase 2: US2 Penolakan (P1)
+- [x] T004 [US2] 403 `NOT_ASSIGNED`, 409 `INVALID_TRANSITION`, 422 `nextStatus`
 
-## Phase 3: US2 Operator Polsek (P2)
-- [x] T005 [US2] Tombol Catat Keberangkatan Personel
-- [x] T006 [US2] Uji UJ-11.08, 11.09
+## Phase 3: Uji
+- [x] T005 `tests/blackbox/uc11-handling.test.ts` UJ-11.01–11.06 (lapis API); hapus `web/uc11-handling.test.ts`
+- [x] T006 Regresi seluruh rangkaian

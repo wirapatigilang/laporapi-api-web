@@ -34,3 +34,8 @@ Seluruh uji Black Box dijalankan ulang setelah migrasi `005_rename_reporter_role
 | UJ-01.11 alamat diisi → 201 dan tersimpan; 201 karakter → 422 `address` | Lulus |
 
 Seluruh rangkaian dijalankan ulang: 133/133 lulus.
+
+
+## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
+
+UJ-01.01–01.11: 11/11 lulus. Kasus yang berubah: UJ-01.10 (diubah: pesan alamat), UJ-01.11 (ditulis ulang: alamat wajib, nilai batas 200/201 karakter). Seluruh rangkaian: **135/135 lulus**.

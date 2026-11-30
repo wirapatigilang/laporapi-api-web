@@ -85,7 +85,8 @@ export const IncidentRepository = {
     return tx`SELECT i.id, i.primary_report_id AS "primaryReportId", r.report_number AS "primaryReportNumber",
         r.current_status AS "primaryStatus", r.latitude, r.longitude
       FROM incidents i JOIN reports r ON r.id = i.primary_report_id
-      WHERE i.is_open`;
+      -- P-15 dokumen mobile: Kejadian Penanganan Selesai tidak menerima laporan ganda; api yang menyala lagi menjadi Kejadian baru (BR-17).
+      WHERE i.is_open AND r.current_status <> 'RESOLVED'`;
   },
 
   async create(tx: SQL, primaryReportId: string): Promise<string> {

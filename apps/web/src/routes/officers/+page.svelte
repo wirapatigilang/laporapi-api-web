@@ -7,7 +7,7 @@
 
 	// Formulir Akun: null = tertutup, 'new' = tambah, atau id akun yang diubah.
 	let editing = $state<null | string>(null);
-	let role = $state('SECTOR_OPERATOR');
+	let role = $state('SECTOR_ADMIN');
 	let deactivating = $state<null | { id: string; name: string }>(null);
 	let busy = $state(false);
 
@@ -19,7 +19,7 @@
 	function openForm(id: 'new' | string) {
 		editing = id;
 		const o = id === 'new' ? null : data.officers.find((x) => x.id === id);
-		role = o?.role ?? 'SECTOR_OPERATOR';
+		role = o?.role ?? 'SECTOR_ADMIN';
 	}
 
 	const submitting = () => {
@@ -78,12 +78,13 @@
 				<label>
 					<span>Peran</span>
 					<select name="role" bind:value={role}>
-						<option value="SECTOR_OPERATOR">Operator Polsek</option>
-						<option value="AGENCY_OFFICER">Petugas Instansi</option>
+						<option value="SECTOR_ADMIN">Admin Polsek</option>
+						<option value="POLICE_OFFICER">Petugas Polres</option>
+						<option value="AGENCY_OFFICER">Petugas Instansi (termasuk personel Polsek)</option>
 					</select>
 					{#if fields.role}<small class="field-error">{fields.role}</small>{/if}
 				</label>
-				{#if role === 'SECTOR_OPERATOR'}
+				{#if role === 'SECTOR_ADMIN'}
 					<label>
 						<span>Polsek</span>
 						<select name="policeSectorId" value={values.policeSectorId ?? values.policeSector?.id ?? ''}>
@@ -92,14 +93,21 @@
 						</select>
 						{#if fields.policeSectorId}<small class="field-error" data-testid="error-policeSectorId">{fields.policeSectorId}</small>{/if}
 					</label>
-				{:else}
+				{:else if role === 'AGENCY_OFFICER'}
+					{@const unitValue = values.agencyId ? `agency:${values.agencyId}` : values.agency?.id ? `agency:${values.agency.id}` : values.policeSectorId ? `sector:${values.policeSectorId}` : values.policeSector?.id ? `sector:${values.policeSector.id}` : ''}
 					<label>
-						<span>Instansi</span>
-						<select name="agencyId" value={values.agencyId ?? values.agency?.id ?? ''}>
-							<option value="">Pilih Instansi</option>
-							{#each data.agencies as a}<option value={a.id}>{a.name}</option>{/each}
+						<span>Satuan (Instansi atau Polsek)</span>
+						<select name="unit" value={unitValue} data-testid="unit-select">
+							<option value="">Pilih Instansi atau Polsek</option>
+							<optgroup label="Instansi">
+								{#each data.agencies as a}<option value={`agency:${a.id}`}>{a.name}</option>{/each}
+							</optgroup>
+							<optgroup label="Personel Polsek">
+								{#each data.policeSectors as p}<option value={`sector:${p.id}`}>{p.name}</option>{/each}
+							</optgroup>
 						</select>
 						{#if fields.agencyId}<small class="field-error" data-testid="error-agencyId">{fields.agencyId}</small>{/if}
+						{#if fields.policeSectorId}<small class="field-error" data-testid="error-policeSectorId">{fields.policeSectorId}</small>{/if}
 					</label>
 				{/if}
 				<div class="buttons">

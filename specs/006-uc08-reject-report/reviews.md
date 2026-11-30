@@ -46,3 +46,8 @@ Temuan analyze:
 - **A-6.3 (rendah)**: Validasi isian dilakukan sebelum mengunci Kejadian, sehingga isian salah pada Laporan yang sudah diproses menghasilkan 422, bukan 409. Diterima: Admin memperbaiki isian lebih dulu.
 
 Hasil: **lolos**.
+
+
+## Tinjauan amandemen 2026-11-30
+
+Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`RejectionService.reject`, tombol dan dialog Tolak Laporan) dan kontrak diperiksa ulang. Hasil uji: UJ-08.01–08.10: 10/10 lulus.

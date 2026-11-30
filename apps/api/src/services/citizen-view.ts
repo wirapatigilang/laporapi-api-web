@@ -6,9 +6,9 @@ import { validationError } from "../lib/errors";
 import { STATUS_LABELS, isReportStatus } from "../lib/status";
 import type { ReportRow } from "../repositories/report-repository";
 import type { Viewer } from "./access";
-import { historyOf } from "./report-view";
+import { historyOf, runBeforeRead } from "./report-view";
 
-/** Penambah isi Detail Laporan Warga dari iterasi berikutnya (mis. Instansi yang menangani pada UC-10). */
+/** Penambah isi Detail Laporan Warga dari iterasi berikutnya (Petugas Polres pada UC-10, batas penutupan pada UC-13). */
 type CitizenExtender = (report: ReportRow) => Promise<Record<string, unknown>>;
 const extenders: CitizenExtender[] = [];
 export const registerCitizenDetailExtender = (e: CitizenExtender) => extenders.push(e);
@@ -17,6 +17,7 @@ export const registerCitizenDetailExtender = (e: CitizenExtender) => extenders.p
 export async function listMine(citizen: Viewer, query: Record<string, string | undefined>) {
   const status = query.status && query.status !== "ALL" ? query.status : null;
   if (status && !isReportStatus(status)) throw validationError({ status: "Status tidak dikenal" });
+  await runBeforeRead();
   const rows = await sql`SELECT r.id, r.report_number AS "reportNumber", r.reported_at AS "reportedAt",
       r.received_at AS "receivedAt", d.name AS "districtName", r.current_status AS status,
       (i.primary_report_id <> r.id) AS "isDuplicate", p.report_number AS "primaryReportNumber"
