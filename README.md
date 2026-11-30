@@ -49,6 +49,10 @@ Kata sandi semua akun: `LaporApi#2026`
 
 Akun Warga dibuat lewat `POST /api/auth/register` (aplikasi Android). Aplikasi web hanya untuk Admin Polres dan Admin Polsek; peran lain masuk dengan kanal `android`.
 
+## Deploy ke VPS
+
+Langkah lengkap (PostgreSQL, systemd, Caddy/Nginx + HTTPS, firewall, update, cadangan): [docs/deploy-vps.md](docs/deploy-vps.md).
+
 ## Menjalankan uji Black Box
 
 ```bash
