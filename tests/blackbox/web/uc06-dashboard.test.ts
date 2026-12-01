@@ -201,4 +201,47 @@ describe("UC-06 detail laporan", () => {
     expect(res.status).toBe(422);
     expect(Object.keys(res.body.error.fields).sort()).toEqual(["from", "status"]);
   });
+
+  test("UJ-06.13 batas kecamatan untuk peta → GeoJSON tujuh Kecamatan beserta Polsek wilayahnya; Warga dan petugas lapangan 403", async () => {
+    const res = await api("GET", "/api/districts/boundaries", undefined, adminToken);
+    expect(res.status).toBe(200);
+    expect(res.body.type).toBe("FeatureCollection");
+    expect(res.body.features).toHaveLength(7);
+    for (const f of res.body.features) {
+      expect(["Polygon", "MultiPolygon"]).toContain(f.geometry.type);
+      expect(f.properties.policeSector.name).toBe(`Polsek ${f.properties.name}`);
+    }
+    expect(res.body.features.map((f: any) => f.properties.code)).toEqual(["61.09.01", "61.09.02", "61.09.03", "61.09.04", "61.09.05", "61.09.06", "61.09.07"]);
+    expect((await api("GET", "/api/districts/boundaries", undefined, operatorToken)).status).toBe(200);
+    expect((await api("GET", "/api/districts/boundaries", undefined, citizen.token)).status).toBe(403);
+    expect((await api("GET", "/api/districts/boundaries", undefined, await tokens.policeOfficer())).status).toBe(403);
+    expect((await api("GET", "/api/districts/boundaries")).status).toBe(401);
+  });
+
+  test("UJ-06.14 peta Dasbor menampilkan batas dan nama tujuh Kecamatan; klik batas menampilkan Polsek; wilayah Admin Polsek ditonjolkan", async () => {
+    const page = await openPage();
+    await signIn(page, SEED.admin, SEED_PASSWORD);
+    await page.waitForSelector('[data-testid="incident-map"][data-areas="7"]');
+    expect(await page.locator("path.district-boundary").count()).toBe(7);
+    expect(await page.locator("path.district-own").count()).toBe(0);
+    expect((await page.locator(".district-label").allInnerTexts()).sort()).toEqual(
+      ["Belitang", "Belitang Hilir", "Belitang Hulu", "Nanga Mahap", "Nanga Taman", "Sekadau Hilir", "Sekadau Hulu"],
+    );
+    // Lapisan dapat disembunyikan lewat kontrol lapisan.
+    await page.locator(".leaflet-control-layers").hover();
+    await page.getByLabel("Batas kecamatan").uncheck();
+    expect(await page.locator("path.district-boundary").count()).toBe(0);
+    await page.getByLabel("Batas kecamatan").check();
+    expect(await page.locator("path.district-boundary").count()).toBe(7);
+    // Keterangan Polsek wilayah saat batas diklik.
+    await page.mouse.move(0, 0);
+    await page.locator("path.district-61\\.09\\.03").dispatchEvent("click");
+    expect(await page.locator(".district-popup").innerText()).toBe("Kecamatan Nanga Taman\nPolsek Nanga Taman");
+
+    const sector = await openPage();
+    await signIn(sector, SEED.sectorAdmin, SEED_PASSWORD);
+    await sector.waitForSelector('[data-testid="incident-map"][data-areas="7"]');
+    expect(await sector.locator("path.district-own").count()).toBe(1);
+    expect(await sector.locator("path.district-own").getAttribute("class")).toContain("district-61.09.01");
+  });
 });

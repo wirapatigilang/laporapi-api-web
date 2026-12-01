@@ -29,3 +29,16 @@ Semua FR-001–FR-008 punya kode dan kasus uji; tidak ada tugas tambahan. Hasil:
 ## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
 
 UJ-06.01–06.12: 12/12 lulus. Kasus yang berubah: UJ-06.04 dan UJ-06.07 (Admin Polsek), UJ-06.10 (Admin Polsek di luar wilayah). Seluruh rangkaian: **135/135 lulus**.
+
+
+## Uji 2026-12-01 (amandemen batas Kecamatan di peta)
+
+| Kode | Lapis | Acuan | Teknik | Masukan | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-06.13 | API | FR-009 | EP | `GET /api/districts/boundaries` oleh Admin Polres, Admin Polsek, Warga, Petugas Polres, tanpa token | 200 FeatureCollection tujuh Kecamatan (kode 61.09.01–07) dengan Polsek bernama sama; Warga dan Petugas Polres 403; tanpa token 401 | Lulus |
+| UJ-06.14 | Web | FR-010 | UC | Admin Polres dan Admin Polsek membuka Dasbor | Tujuh garis batas dan tujuh label nama; lapisan dapat disembunyikan dan ditampilkan lagi; klik Nanga Taman menampilkan "Kecamatan Nanga Taman / Polsek Nanga Taman"; Admin Polsek Sekadau Hilir melihat satu wilayah ditonjolkan (61.09.01) | Lulus |
+
+**Ringkasan:** 2 dari 2 kasus uji baru lulus pada putaran pertama. Seluruh rangkaian pada basis data uji baru: **137/137 lulus**.
+
+**Catatan:** ubin citra satelit tidak termuat di lingkungan uji (akses jaringan ke peladen ubin dibatasi); garis batas, label, dan penanda tetap tampil.
+

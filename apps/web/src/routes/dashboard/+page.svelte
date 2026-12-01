@@ -153,7 +153,7 @@
 					<p class="sub">{data.incidents.length} kejadian · {districtCount} kecamatan{filtered ? ' · sesuai saringan' : ''}</p>
 				</div>
 			</div>
-			<div class="map-wrap"><LeafletMap {points} height="440px" testid="incident-map" /></div>
+			<div class="map-wrap"><LeafletMap {points} height="440px" testid="incident-map" areas={data.areas} highlightSectorId={data.user.role === 'SECTOR_ADMIN' ? (data.user.policeSector?.id ?? null) : null} /></div>
 			<ul class="legend" aria-label="Keterangan warna">
 				{#each STATUS_ORDER as s}<li><span style={`background:${STATUS_COLORS[s]}`}></span>{STATUS_LABELS[s]}</li>{/each}
 			</ul>

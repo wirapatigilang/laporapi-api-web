@@ -92,6 +92,61 @@ async function loadDistricts(): Promise<District[]> {
   return rows.map((r: Omit<District, "bbox">) => ({ ...r, bbox: computeBbox(r.boundary) }));
 }
 
+/** Jarak tegak lurus titik p ke ruas a–b (dalam derajat, cukup untuk penyederhanaan tampilan). */
+function perpendicular(p: [number, number], a: [number, number], b: [number, number]): number {
+  const [x, y] = p;
+  const [x1, y1] = a;
+  const [x2, y2] = b;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  if (dx === 0 && dy === 0) return Math.hypot(x - x1, y - y1);
+  const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+}
+
+/** Douglas–Peucker pada satu cincin; titik awal dan akhir dipertahankan. */
+function simplifyRing(ring: Ring, tolerance: number): Ring {
+  if (ring.length <= 4) return ring;
+  const keep = new Uint8Array(ring.length);
+  keep[0] = keep[ring.length - 1] = 1;
+  const stack: [number, number][] = [[0, ring.length - 1]];
+  while (stack.length) {
+    const [first, last] = stack.pop()!;
+    let maxDist = 0;
+    let index = -1;
+    for (let i = first + 1; i < last; i++) {
+      const d = perpendicular(ring[i], ring[first], ring[last]);
+      if (d > maxDist) { maxDist = d; index = i; }
+    }
+    if (index !== -1 && maxDist > tolerance) {
+      keep[index] = 1;
+      stack.push([first, index], [index, last]);
+    }
+  }
+  const out = ring.filter((_, i) => keep[i]);
+  return out.length >= 4 ? out : ring;
+}
+
+const round5 = (v: number) => Math.round(v * 1e5) / 1e5;
+
+/**
+ * Penyederhanaan batas kecamatan untuk ditampilkan di peta saja (bukan untuk uji titik di dalam poligon).
+ * Toleransi bawaan 0,0002° (sekitar 22 m) dan koordinat dibulatkan ke 5 desimal (sekitar 1 m).
+ */
+export function simplifyGeometry(geometry: District["boundary"], tolerance = 0.0002): District["boundary"] {
+  const simplifyPolygon = (poly: Polygon): Polygon =>
+    poly.map((ring) => simplifyRing(ring, tolerance).map(([x, y]) => [round5(x), round5(y)] as [number, number]));
+  if (geometry.type === "Polygon") return { type: "Polygon", coordinates: simplifyPolygon(geometry.coordinates as Polygon) };
+  if (geometry.type === "MultiPolygon") return { type: "MultiPolygon", coordinates: (geometry.coordinates as Polygon[]).map(simplifyPolygon) };
+  return geometry;
+}
+
+export interface DistrictBoundaryFeature {
+  type: "Feature";
+  properties: { id: string; code: string; name: string; policeSector: { id: string; name: string } | null };
+  geometry: District["boundary"];
+}
+
 export const GeoService = {
   haversine,
   isWithinRadius,
@@ -104,5 +159,23 @@ export const GeoService = {
       if (pointInGeometry(point, d.boundary)) return d;
     }
     return null;
+  },
+
+  /** Batas kecamatan sebagai GeoJSON FeatureCollection untuk lapisan peta Dasbor dan Detail Laporan. */
+  async districtBoundaries(): Promise<{ type: "FeatureCollection"; features: DistrictBoundaryFeature[] }> {
+    const districts = (await loadDistricts()).sort((a, b) => a.code.localeCompare(b.code));
+    return {
+      type: "FeatureCollection",
+      features: districts.map((d) => ({
+        type: "Feature",
+        properties: {
+          id: d.id,
+          code: d.code,
+          name: d.name,
+          policeSector: d.policeSectorId ? { id: d.policeSectorId, name: d.policeSectorName! } : null,
+        },
+        geometry: simplifyGeometry(d.boundary),
+      })),
+    };
   },
 };

@@ -95,6 +95,7 @@ Semua galat memakai bentuk yang sama:
 | GET | `/api/incidents` | ADMIN, SECTOR_ADMIN | UC-06 |
 | GET | `/api/stream` (SSE) | ADMIN, SECTOR_ADMIN | UC-06 |
 | GET | `/api/districts`, `/api/police-sectors` | ADMIN, SECTOR_ADMIN | UC-06 |
+| GET | `/api/districts/boundaries` | ADMIN, SECTOR_ADMIN | UC-06 |
 | POST | `/api/reports/:id/verify` | ADMIN | UC-07 |
 | POST | `/api/reports/:id/notes` | ADMIN | UC-07 |
 | GET | `/api/rejection-reasons` | ADMIN | UC-08 |
@@ -432,6 +433,23 @@ Pilihan saringan.
 
 ```json
 { "policeSectors": [ { "id": "uuid", "name": "Polsek Sekadau Hilir" } ] }
+```
+
+### `GET /api/districts/boundaries`
+
+Batas tujuh Kecamatan untuk lapisan peta (Dasbor dan Detail Laporan), sebagai GeoJSON `FeatureCollection` berurutan menurut kode Kecamatan. Garis batas disederhanakan untuk tampilan (Douglas–Peucker, toleransi 0,0002° atau sekitar 22 m, koordinat 5 desimal), sehingga ukurannya sekitar 60 KB. Penentuan Kecamatan dan Polsek saat laporan masuk tetap memakai poligon asli di basis data. Hanya ADMIN dan SECTOR_ADMIN; peran lain 403.
+
+```json
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "id": "uuid", "code": "61.09.01", "name": "Sekadau Hilir", "policeSector": { "id": "uuid", "name": "Polsek Sekadau Hilir" } },
+      "geometry": { "type": "Polygon", "coordinates": [[[110.90072, -0.04768], "..."]] }
+    }
+  ]
+}
 ```
 
 ---

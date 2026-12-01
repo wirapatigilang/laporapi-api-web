@@ -15,16 +15,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			filter[key] = v;
 		}
 	}
-	const [incidents, districts, sectors, notifications] = await Promise.all([
+	const [incidents, districts, sectors, notifications, boundaries] = await Promise.all([
 		callApi('GET', `/api/incidents?${params}`, { token: locals.token }),
 		callApi('GET', '/api/districts', { token: locals.token }),
 		callApi('GET', '/api/police-sectors', { token: locals.token }),
-		callApi('GET', '/api/notifications', { token: locals.token })
+		callApi('GET', '/api/notifications', { token: locals.token }),
+		callApi('GET', '/api/districts/boundaries', { token: locals.token })
 	]);
+	// Lapisan batas kecamatan; peta tetap tampil tanpa batas bila gagal dimuat.
+	const areas = boundaries.status === 200 ? boundaries.body : null;
 	const unread: number = (notifications.body?.notifications ?? []).filter((n: { isRead: boolean }) => !n.isRead).length;
 	if (incidents.status === 401) redirect(303, '/login?expired=1');
 	if (incidents.status === 422) {
-		return { user: locals.user, filter, incidents: [], districts: districts.body?.districts ?? [], policeSectors: sectors.body?.policeSectors ?? [], unread, filterError: Object.values(incidents.body.error.fields ?? {}).join(', ') };
+		return { user: locals.user, filter, incidents: [], districts: districts.body?.districts ?? [], policeSectors: sectors.body?.policeSectors ?? [], areas, unread, filterError: Object.values(incidents.body.error.fields ?? {}).join(', ') };
 	}
 	if (incidents.status !== 200) error(incidents.status, incidents.body?.error?.message ?? 'Gagal memuat laporan');
 	return {
@@ -33,6 +36,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		incidents: incidents.body.incidents as any[],
 		districts: districts.body?.districts ?? [],
 		policeSectors: sectors.body?.policeSectors ?? [],
+		areas,
 		unread,
 		filterError: null as string | null
 	};
