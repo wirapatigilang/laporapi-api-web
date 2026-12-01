@@ -396,7 +396,7 @@
 
 		<section class="side">
 			<div>
-				<LeafletMap {points} {lines} height="300px" testid="detail-map" fitPadding={30} />
+				<LeafletMap {points} {lines} height="300px" testid="detail-map" fitPadding={30} areas={data.areas} highlightSectorId={r.policeSector?.id ?? null} />
 				<ul class="legend">
 					<li><span style="background:#e5341a"></span>Lokasi laporan (warna sesuai status)</li>
 					{#if r.photoCoordinate && r.locationSource === 'DEVICE'}<li><span style="background:#212529"></span>Koordinat foto (EXIF)</li>{/if}

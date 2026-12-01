@@ -39,6 +39,8 @@ paths:
     get: { summary: Berkas foto (hak akses sama dengan detail), responses: { "200": { description: image/* }, "403": { description: Di luar cakupan } } }
   /api/districts:
     get: { summary: "Kecamatan dan Polsek-nya (pilihan saringan)", responses: { "200": { description: "{ districts[] }" } } }
+  /api/districts/boundaries:
+    get: { summary: "Batas Kecamatan (GeoJSON FeatureCollection, disederhanakan untuk tampilan) beserta Polsek wilayahnya", responses: { "200": { description: "{ type: FeatureCollection, features[] }" }, "403": { description: "Bukan ADMIN atau SECTOR_ADMIN" } } }
   /api/police-sectors:
     get: { summary: "Daftar Polsek (pilihan saringan)", responses: { "200": { description: "{ policeSectors[] }" } } }
 components:

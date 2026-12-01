@@ -35,3 +35,11 @@ description: "Task list UC-06 Melihat Daftar dan Peta Laporan"
 - [x] TA01 Sesuaikan kode (`report-view.scopeFor`, `DashboardStream`, Dasbor web) dengan spec amandemen
 - [x] TA02 Perbarui kasus uji: UJ-06.04 dan UJ-06.07 (Admin Polsek), UJ-06.10 (Admin Polsek di luar wilayah)
 - [x] TA03 Regresi seluruh rangkaian (135/135 lulus)
+
+
+## Amandemen 2026-12-01 (batas Kecamatan di peta)
+- [x] TB01 `GeoService.districtBoundaries` dan `simplifyGeometry` (Douglas–Peucker); route `GET /api/districts/boundaries`
+- [x] TB02 `LeafletMap`: lapisan batas (pane sendiri), label nama, popup Polsek, kontrol lapisan, sorotan wilayah Polsek; dipakai di Dasbor dan Detail Laporan
+- [x] TB03 Uji UJ-06.13 dan UJ-06.14
+- [x] TB04 Regresi seluruh rangkaian (137/137 lulus)
+

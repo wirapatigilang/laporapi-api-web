@@ -115,3 +115,15 @@ Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan 
 - Nomor HP Warga tampil untuk Admin Polres, Admin Polsek, dan Petugas Polres (NFR-09 mobile).
 
 Kasus uji yang berubah: UJ-06.04 dan UJ-06.07 (Admin Polsek), UJ-06.10 (Admin Polsek di luar wilayah).
+
+
+## Amandemen 2026-12-01 (batas Kecamatan di peta)
+
+Sumber: permintaan Gilang 1 Desember 2026, setelah keputusan bahwa Polsek ditentukan otomatis dari Kecamatan (satu Kecamatan satu Polsek).
+
+- **FR-009**: `GET /api/districts/boundaries` MUST mengembalikan batas tujuh Kecamatan sebagai GeoJSON `FeatureCollection` (properti `id`, `code`, `name`, `policeSector`), disederhanakan untuk tampilan; hanya Admin Polres dan Admin Polsek (peran lain 403). Uji titik di dalam poligon saat laporan masuk tetap memakai poligon asli.
+- **FR-010**: Peta Dasbor dan peta Detail Laporan MUST menampilkan garis batas dan nama setiap Kecamatan di atas citra satelit, di bawah penanda laporan. Klik pada wilayah menampilkan nama Kecamatan dan Polsek wilayahnya. Lapisan "Batas kecamatan" dapat disembunyikan lewat kontrol lapisan. Bagi Admin Polsek, wilayah Polseknya ditonjolkan (garis dan arsiran oranye); di Detail Laporan yang ditonjolkan adalah wilayah Polsek laporan tersebut.
+- Bila batas gagal dimuat, peta tetap tampil tanpa lapisan batas.
+
+Kasus uji baru: UJ-06.13 (API batas Kecamatan dan hak akses), UJ-06.14 (lapisan batas di peta Dasbor).
+

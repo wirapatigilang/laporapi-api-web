@@ -2,6 +2,7 @@ import { Elysia } from "elysia";
 import { sql } from "../db/client";
 import { authContext, requireRole } from "../plugins/auth-guard";
 import { loadViewer } from "../services/access";
+import { GeoService } from "../services/geo";
 import { DashboardStream } from "../services/dashboard-stream";
 import { listIncidents, parseIncidentFilter } from "../services/report-view";
 
@@ -27,6 +28,11 @@ export const dashboardRoutes = new Elysia({ prefix: "/api" })
     const districts = await sql`SELECT d.id, d.code, d.name, d.police_sector_id AS "policeSectorId", p.name AS "policeSectorName"
       FROM districts d LEFT JOIN police_sectors p ON p.id = d.police_sector_id ORDER BY d.name`;
     return { districts };
+  })
+  // UC-06: batas kecamatan untuk lapisan peta (GeoJSON, disederhanakan untuk tampilan)
+  .get("/districts/boundaries", async ({ authUser, authError }) => {
+    requireRole(authUser, authError, ...STAFF);
+    return GeoService.districtBoundaries();
   })
   .get("/police-sectors", async ({ authUser, authError }) => {
     requireRole(authUser, authError, ...STAFF);

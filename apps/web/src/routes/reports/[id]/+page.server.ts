@@ -19,7 +19,10 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const policeOfficers = role === 'ADMIN' && status === 'VERIFIED' ? await get('/api/police-officers', 'officers') : [];
 	// Admin Polsek: personel Polseknya (Laporan Diterima).
 	const personnel = role === 'SECTOR_ADMIN' && status === 'RECEIVED' ? await get('/api/sector-personnel', 'personnel') : [];
-	return { user: locals.user, report: res.body.report as any, hotspots: res.body.hotspots as any, rejectionReasons, agencies, policeOfficers, personnel };
+	// Batas kecamatan di peta detail membantu Admin melihat posisi laporan terhadap wilayah Polsek.
+	const boundaries = await callApi('GET', '/api/districts/boundaries', { token: locals.token });
+	const areas = boundaries.status === 200 ? boundaries.body : null;
+	return { user: locals.user, report: res.body.report as any, hotspots: res.body.hotspots as any, rejectionReasons, agencies, policeOfficers, personnel, areas };
 };
 
 /** Meneruskan tindakan di Halaman Detail Laporan ke API dan mengembalikan pesan hasil/galat. */
