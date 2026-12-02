@@ -56,3 +56,11 @@ Constitution Check ulang: lolos (identifier bahasa Inggris, teks UI bahasa Indon
 - `services/verification-service.ts`: `requestFieldCheck` menyiarkan `incident-updated` setelah transaksi.
 - Web: `lib/live.svelte.ts` (satu `EventSource` bersama per tab ke `/stream`, sambung ulang bertahap, status `connected`, `unread`, pelanggan per peristiwa); `routes/stream/+server.ts` (penerus); `AppHeader` memakai `unread` langsung; Dasbor, Detail Laporan, dan Notifikasi memanggil `invalidateAll` pada peristiwa yang relevan. Detail Laporan mencocokkan `incidentId` dengan `report.incident.id`.
 - Uji: `tests/blackbox/uc06-stream.test.ts` (API: cakupan, notifikasi, denyut) dan tambahan di `web/uc06-dashboard.test.ts` (Detail Laporan dan jumlah Notifikasi).
+
+
+## Amandemen 2026-12-02 b (cadangan tarik berkala)
+
+- `DashboardStream`: penyangga 500 peristiwa terakhir bernomor urut (`seq`), `poll(viewer, after)`; denyut juga `event: ping`.
+- Route `GET /api/stream/poll` (ADMIN, SECTOR_ADMIN); penerus web `GET /stream/poll`.
+- `lib/live.svelte.ts`: pengawas 10 detik; mode `poll` tiap 5 detik; status `mode` (`sse`/`poll`), penanda tetap "Terhubung langsung" selama tarik berkala berhasil.
+- Uji UJ-06.19 (API) dan UJ-06.20 (web, SSE dibuat diam dengan `page.route` agar meniru quick tunnel).

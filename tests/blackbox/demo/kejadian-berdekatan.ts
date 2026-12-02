@@ -25,7 +25,7 @@ async function call(method: string, path: string, body?: FormData | object, toke
 async function citizen(name: string) {
   const phoneNumber = "0899" + String(Date.now()).slice(-7) + Math.floor(Math.random() * 10);
   const password = "rahasia123";
-  const reg = await call("POST", "/api/auth/register", { name, phoneNumber, password });
+  const reg = await call("POST", "/api/auth/register", { name, phoneNumber, password, address: "Desa Contoh, Sekadau Hilir" });
   if (reg.status !== 201 && reg.status !== 200) throw new Error(`Gagal mendaftarkan ${name}: ${reg.status} ${JSON.stringify(reg.body)}`);
   const login = await call("POST", "/api/auth/login", { phoneNumber, password, channel: "android" });
   if (login.status !== 200) throw new Error(`Gagal masuk sebagai ${name}: ${login.status}`);

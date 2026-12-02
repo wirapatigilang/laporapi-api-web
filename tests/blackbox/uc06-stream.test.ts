@@ -153,4 +153,32 @@ describe("UC-06 amandemen 2026-12-02: pembaruan langsung (SSE)", () => {
     expect(asCitizen.res.status).toBe(403);
     asCitizen.close();
   }, 25000);
+
+  test("UJ-06.19 Cadangan tarik berkala GET /api/stream/poll: peristiwa sesuai cakupan setelah after, unread, reset, hak akses", async () => {
+    const start = (await api("GET", "/api/stream/poll", undefined, sectorToken)).body;
+    expect(start.events).toEqual([]);
+    expect(typeof start.seq).toBe("number");
+    expect(typeof start.unread).toBe("number");
+
+    const local = await submitReport(citizen, { at: freshPoint() });
+    const other = await submitReport(citizen, { at: freshPoint(NANGA_MAHAP) });
+    expect((await api("POST", `/api/reports/${local.id}/verify`, {}, adminToken)).status).toBe(200);
+
+    const sector = (await api("GET", `/api/stream/poll?after=${start.seq}`, undefined, sectorToken)).body;
+    expect(sector.reset).toBe(false);
+    expect(sector.seq).toBeGreaterThan(start.seq);
+    expect(sector.events.map((e: any) => [e.event, e.data.incidentId])).toEqual([
+      ["report-created", local.incidentId],
+      ["incident-updated", local.incidentId],
+    ]);
+    expect(sector.events.every((e: any) => e.seq > start.seq)).toBe(true);
+    const admin = (await api("GET", `/api/stream/poll?after=${start.seq}`, undefined, adminToken)).body;
+    expect(admin.events.some((e: any) => e.data.incidentId === other.incidentId)).toBe(true);
+    // Tidak ada yang baru setelah seq terakhir; seq di masa depan (API dimulai ulang) → reset.
+    expect((await api("GET", `/api/stream/poll?after=${sector.seq}`, undefined, sectorToken)).body.events).toEqual([]);
+    expect((await api("GET", `/api/stream/poll?after=${sector.seq + 1000}`, undefined, sectorToken)).body.reset).toBe(true);
+
+    expect((await api("GET", "/api/stream/poll")).status).toBe(401);
+    expect((await api("GET", "/api/stream/poll", undefined, citizen.token)).status).toBe(403);
+  });
 });

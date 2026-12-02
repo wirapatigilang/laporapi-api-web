@@ -11,6 +11,7 @@
     "db:migrate": "cd apps/api && bun run db:migrate",
     "db:seed": "cd apps/api && bun run db:seed",
     "test:blackbox": "cd tests/blackbox && bun test --timeout 20000",
-    "demo:berdekatan": "cd tests/blackbox && bun demo/kejadian-berdekatan.ts"
+    "demo:berdekatan": "cd tests/blackbox && bun demo/kejadian-berdekatan.ts",
+    "demo:satu-laporan": "cd tests/blackbox && bun demo/satu-laporan.ts"
   }
 }

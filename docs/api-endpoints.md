@@ -430,6 +430,10 @@ data: {"unread":3}
 
 Ada denyut (`: denyut`) tiap 15 detik dan `retry: 3000`. Setelah menerima peristiwa, klien memuat ulang `GET /api/incidents` atau detail laporan. Catatan: `EventSource` di peramban tidak bisa mengirim header, jadi web meneruskan aliran ini lewat server SvelteKit (`/stream`; `/dashboard/stream` tetap ada) yang menambahkan header `Authorization`. Di belakang proxy (Caddy, Nginx, tunnel Cloudflare) aliran tidak boleh disangga; denyut menjaga koneksi tetap hidup.
 
+### `GET /api/stream/poll?after=<seq>` — Cadangan tarik berkala
+
+Untuk jaringan yang menahan SSE (mis. Cloudflare quick tunnel). Peran dan cakupan sama dengan `/api/stream`. Jawaban `{ seq, unread, reset, events: [{ seq, event, data: { incidentId, reportId } }] }`; tanpa `after` hanya `seq` dan `unread`. `reset: true` bila `after` tidak dikenal (API dimulai ulang) atau peristiwanya sudah terbuang (penyangga 500 terakhir): klien memuat ulang datanya. Web memakainya lewat `/stream/poll` tiap 5 detik bila SSE tidak menyampaikan apa pun dalam 10 detik. Denyut SSE juga dikirim sebagai `event: ping`.
+
 ### `GET /api/districts` dan `GET /api/police-sectors`
 
 Pilihan saringan.

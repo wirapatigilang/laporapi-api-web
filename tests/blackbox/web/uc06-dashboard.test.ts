@@ -279,4 +279,28 @@ describe("UC-06 amandemen 2026-12-02: pembaruan langsung di web (SSE)", () => {
     expect(await page.evaluate(() => (window as any).__belumDimuatUlang)).toBe(true);
     expect(fresh.reportNumber).not.toBe(another.reportNumber);
   });
+
+  test("UJ-06.20 SSE ditahan jaringan (seperti quick tunnel) → beralih ke tarik berkala, Detail Laporan tetap diperbarui tanpa memuat ulang", async () => {
+    const report = await submitReport(citizen);
+    const page = await openPage();
+    // Aliran SSE tidak pernah dijawab, meniru proxy yang menahan text/event-stream.
+    await page.route((url) => url.pathname === "/stream", () => {});
+    await signIn(page, SEED.admin, SEED_PASSWORD);
+    await page.goto(`${WEB_URL}/reports/${report.id}`);
+    await page.waitForSelector('[data-testid="live-indicator"][data-live="true"]', { timeout: 20000 });
+    await page.evaluate(() => ((window as any).__belumDimuatUlang = true));
+    expect((await api("POST", `/api/reports/${report.id}/verify`, {}, await tokens.admin())).status).toBe(200);
+    await page.waitForFunction(() => document.querySelector('[data-testid="report-status"]')?.textContent?.includes("Laporan Diverifikasi"), null, { timeout: 15000 });
+    expect(await page.evaluate(() => (window as any).__belumDimuatUlang)).toBe(true);
+
+    // Tabel "Laporan masuk terbaru" di Dasbor: status baris ikut berubah tanpa memuat ulang.
+    const other = await submitReport(citizen);
+    await page.goto(`${WEB_URL}/dashboard`);
+    await page.waitForSelector('[data-testid="live-indicator"][data-live="true"]', { timeout: 20000 });
+    await page.evaluate(() => ((window as any).__belumDimuatUlang = true));
+    expect(await row(page, other.reportNumber).innerText()).toContain("Laporan Diterima");
+    expect((await api("POST", `/api/reports/${other.id}/verify`, {}, await tokens.admin())).status).toBe(200);
+    await page.waitForFunction((n) => document.querySelector(`[data-testid="incident-row"][data-report-number="${n}"]`)?.textContent?.includes("Laporan Diverifikasi"), other.reportNumber, { timeout: 15000 });
+    expect(await page.evaluate(() => (window as any).__belumDimuatUlang)).toBe(true);
+  }, 60000);
 });
