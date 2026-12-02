@@ -412,7 +412,7 @@ Galat: `422` bila saringan tidak valid.
 
 ### `GET /api/stream` — Pembaruan langsung (Server-Sent Events)
 
-Peran petugas. Respons `text/event-stream`. Peristiwa hanya dikirim bila masuk cakupan pengguna:
+Hanya `ADMIN` dan `SECTOR_ADMIN`. Respons `text/event-stream` (tajuk `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`). Peristiwa Kejadian hanya dikirim bila masuk cakupan pengguna (Admin Polsek: Kejadian di wilayah Polseknya), setelah setiap perubahan yang tersimpan (laporan baru, laporan ganda, verifikasi, penolakan, cek lapangan, prioritas, personel Polsek, disposisi, penanganan, selesai, ditutup):
 
 ```
 event: report-created
@@ -420,9 +420,14 @@ data: {"incidentId":"uuid","reportId":"uuid"}
 
 event: incident-updated
 data: {"incidentId":"uuid","reportId":"uuid"}
+
+event: notification
+data: {"unread":3}
 ```
 
-Ada denyut (`: denyut`) tiap 15 detik. Setelah menerima peristiwa, klien memuat ulang `GET /api/incidents` atau detail laporan. Catatan: `EventSource` di peramban tidak bisa mengirim header, jadi web meneruskan aliran ini lewat server SvelteKit (`/dashboard/stream`) yang menambahkan header `Authorization`.
+`notification` (amandemen 2026-12-02) hanya untuk pemilik akun: dikirim saat aliran terbuka, setelah Notifikasi barunya tersimpan, dan setelah ia menandai Notifikasi dibaca. `reportId` = laporan utama Kejadian.
+
+Ada denyut (`: denyut`) tiap 15 detik dan `retry: 3000`. Setelah menerima peristiwa, klien memuat ulang `GET /api/incidents` atau detail laporan. Catatan: `EventSource` di peramban tidak bisa mengirim header, jadi web meneruskan aliran ini lewat server SvelteKit (`/stream`; `/dashboard/stream` tetap ada) yang menambahkan header `Authorization`. Di belakang proxy (Caddy, Nginx, tunnel Cloudflare) aliran tidak boleh disangga; denyut menjaga koneksi tetap hidup.
 
 ### `GET /api/districts` dan `GET /api/police-sectors`
 

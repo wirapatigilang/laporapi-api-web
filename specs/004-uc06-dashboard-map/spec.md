@@ -127,3 +127,34 @@ Sumber: permintaan Gilang 1 Desember 2026, setelah keputusan bahwa Polsek ditent
 
 Kasus uji baru: UJ-06.13 (API batas Kecamatan dan hak akses), UJ-06.14 (lapisan batas di peta Dasbor).
 
+
+
+## Amandemen 2026-12-02 (pembaruan langsung lewat Server-Sent Events)
+
+Sumber: permintaan Gilang 2 Desember 2026 ("jika ada update dari database, user tidak perlu merefresh", memakai Server-Sent Events). Push FCM untuk Android (UC-05 amandemen 2026-12-02) tidak berubah.
+
+### Clarifications
+
+- Q: Halaman web mana yang diperbarui tanpa memuat ulang? → A: Dasbor Laporan (daftar, peta, kartu ringkasan), Halaman Detail Laporan (status, prioritas, penugasan, disposisi, Riwayat Status, laporan ganda), Halaman Notifikasi (daftar), dan jumlah Notifikasi belum dibaca di menu samping semua halaman serta lonceng Dasbor.
+- Q: Lewat apa? → A: Satu aliran `GET /api/stream` (SSE) per tab peramban, dengan autentikasi dan cakupan yang sama seperti sebelumnya (hanya `ADMIN` dan `SECTOR_ADMIN`). Aplikasi web meneruskannya lewat `GET /stream` di servernya agar token tetap di cookie `httpOnly`. Penerus lama `/dashboard/stream` tetap ada.
+- Q: Peristiwa apa saja? → A: `report-created` dan `incident-updated` (data `{ incidentId, reportId }`, `reportId` = laporan utama) kini dikirim setelah **setiap** perubahan yang tersimpan pada Kejadian, termasuk permintaan cek lapangan (UC-07 1a) yang menambah Riwayat Status. Peristiwa baru `notification` (data `{ unread }`) hanya untuk pemilik akun: dikirim sekali saat aliran terbuka, setiap kali Notifikasi baru untuknya tersimpan (setelah transaksinya selesai), dan setiap kali ia menandai Notifikasi sudah dibaca.
+- Q: Penyaringan per peran/wilayah? → A: `report-created`/`incident-updated` untuk `ADMIN` semua Kejadian; untuk `SECTOR_ADMIN` hanya Kejadian yang Polseknya sama dengan Polsek akun. `notification` hanya ke penerima Notifikasi itu sendiri.
+- Q: Koneksi lewat tunnel Cloudflare atau proxy? → A: Server mengirim baris komentar denyut setiap 15 detik dan `retry: 3000`; jawaban memakai `Cache-Control: no-cache, no-transform` dan `X-Accel-Buffering: no` agar tidak ditahan proxy.
+- Q: Bila koneksi putus? → A: Klien menyambung ulang otomatis. Bila peramban berhenti mencoba (mis. server sempat menjawab galat), klien membuka koneksi baru dengan jeda bertahap 2, 4, 8 … paling lama 30 detik, dan saat tersambung kembali halaman memuat ulang datanya sekali agar perubahan selama terputus tidak terlewat. Penanda "Terhubung langsung"/"Menghubungkan…" tampil di Dasbor dan Detail Laporan.
+- Q: Tindakan yang sedang diisi Admin (mis. formulir penolakan) hilang saat halaman diperbarui? → A: Tidak; pembaruan hanya memuat ulang data halaman, isian formulir dan modal yang terbuka tetap.
+
+### Acceptance Scenarios tambahan
+
+- **US5-1** **Given** Admin Polres membuka Detail Laporan berstatus Laporan Diterima, **When** laporan itu diverifikasi dari sesi lain, **Then** status di halaman menjadi Laporan Diverifikasi dan Riwayat Status bertambah tanpa memuat ulang.
+- **US5-2** **Given** Admin Polres membuka Dasbor, **When** Notifikasi baru untuknya tersimpan, **Then** jumlah belum dibaca di menu samping bertambah tanpa memuat ulang; di Halaman Notifikasi butir baru muncul di atas.
+- **US5-3** **Given** aliran `GET /api/stream` terbuka untuk Admin Polsek Sekadau Hilir, **When** ada perubahan pada Kejadian di wilayah Polsek lain, **Then** ia tidak menerima peristiwa itu; perubahan di wilayahnya diterima. Notifikasi milik akun lain tidak pernah diterima.
+- **US5-4** **Given** aliran terbuka, **When** tidak ada peristiwa, **Then** denyut tetap dikirim paling lama tiap 15 detik.
+
+### Functional Requirements tambahan
+
+- **FR-011**: `GET /api/stream` MUST mengirim `incident-updated` setelah setiap perubahan tersimpan pada Kejadian (status, prioritas, penugasan, disposisi, Riwayat Status, laporan ganda), disaring menurut cakupan FR-003.
+- **FR-012**: `GET /api/stream` MUST mengirim `notification { unread }` ke pemilik akun saat aliran terbuka, setelah Notifikasi barunya tersimpan, dan setelah ia menandai Notifikasi dibaca; tidak pernah ke akun lain.
+- **FR-013**: Aliran MUST mengirim denyut paling lama tiap 15 detik dan tajuk yang mencegah penyanggaan proxy.
+- **FR-014**: Aplikasi web MUST memperbarui Dasbor, Detail Laporan, Halaman Notifikasi, dan jumlah Notifikasi belum dibaca tanpa memuat ulang, dan MUST menyambung ulang otomatis dengan jeda bertahap.
+
+Kasus uji baru: UJ-06.15–UJ-06.18. **SC-005**: UJ-06.15–UJ-06.18 lulus dan seluruh rangkaian tetap lulus.

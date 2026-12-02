@@ -68,6 +68,8 @@ export const VerificationService = {
         `Mohon cek lapangan laporan ${incident.primaryReportNumber}`, note, incident.primaryReportId);
       return { incident, notified };
     });
+    // Riwayat Status bertambah: Detail Laporan yang terbuka diperbarui (UC-06 amandemen 2026-12-02).
+    DashboardStream.broadcast({ event: "incident-updated", incidentId: result.incident.incidentId, reportId: result.incident.primaryReportId, policeSectorId: result.incident.policeSectorId });
     return {
       message: result.notified > 0 ? "Permintaan cek lapangan dikirim ke Admin Polsek" : "Permintaan cek lapangan dicatat; Polsek belum ditentukan",
       notifiedSectorAdmins: result.notified,

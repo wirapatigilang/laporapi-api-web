@@ -18,9 +18,15 @@ paths:
         "422": { description: Saringan tidak valid (pesan per kolom) }
   /api/stream:
     get:
-      summary: Server-Sent Events `report-created` dan `incident-updated` dengan data { incidentId, reportId }
+      summary: Server-Sent Events untuk ADMIN dan SECTOR_ADMIN (amandemen 2026-12-02)
+      description: >
+        Peristiwa `report-created` dan `incident-updated` dengan data { incidentId, reportId } (laporan utama), dikirim setelah
+        setiap perubahan tersimpan pada Kejadian dalam cakupan pengguna (SECTOR_ADMIN hanya Polseknya). Peristiwa `notification`
+        dengan data { unread } hanya untuk pemilik akun: saat aliran terbuka, setelah Notifikasi barunya tersimpan, dan setelah ia
+        menandai Notifikasi dibaca. Denyut berupa baris komentar paling lama tiap 15 detik; `retry: 3000`.
+        Tajuk: Content-Type text/event-stream, Cache-Control no-cache, no-transform, X-Accel-Buffering no.
       security: [{ bearer: [] }]
-      responses: { "200": { description: text/event-stream } }
+      responses: { "200": { description: text/event-stream }, "401": { description: Tanpa sesi sah }, "403": { description: Bukan ADMIN atau SECTOR_ADMIN } }
   /api/reports/{id}:
     get:
       summary: Detail Laporan (Admin Polres; Admin Polsek wilayahnya; Petugas Polres yang ditugaskan; Petugas Instansi penerima disposisi atau personel Polsek yang ditugaskan; Warga pemilik)

@@ -45,3 +45,14 @@ tests/blackbox/{scenario.ts, firms-mock.ts, web/uc06-dashboard.test.ts}
 ## Amandemen 2026-11-30
 
 Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `report-view.scopeFor`, `DashboardStream`, Dasbor web. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.
+
+
+## Amandemen 2026-12-02 (pembaruan langsung lewat SSE)
+
+Constitution Check ulang: lolos (identifier bahasa Inggris, teks UI bahasa Indonesia, kontrak `GET /api/stream` hanya ditambah peristiwa baru sehingga klien lama tetap jalan, cakupan data per peran tidak berubah).
+
+- `services/dashboard-stream.ts`: pelanggan dicatat bersama `viewer`; `broadcast` tetap; baru `notifyUnread(userIds)` (hitung `unread` per penerima yang sedang terhubung) dan `notifyAfterCommit(notificationIds)` (menunggu baris Notifikasi terlihat oleh koneksi lain, yaitu setelah transaksi selesai, lalu `notifyUnread`; menyerah setelah 10 detik bila transaksi dibatalkan). Denyut 15 detik, tajuk `no-transform` dan `X-Accel-Buffering: no`. Saat aliran terbuka langsung dikirim `notification { unread }`.
+- `services/notification-service.ts`: `send` dan `notifyNewReport` memakai `RETURNING id` lalu memanggil `DashboardStream.notifyAfterCommit`; `markRead` memanggil `notifyUnread`.
+- `services/verification-service.ts`: `requestFieldCheck` menyiarkan `incident-updated` setelah transaksi.
+- Web: `lib/live.svelte.ts` (satu `EventSource` bersama per tab ke `/stream`, sambung ulang bertahap, status `connected`, `unread`, pelanggan per peristiwa); `routes/stream/+server.ts` (penerus); `AppHeader` memakai `unread` langsung; Dasbor, Detail Laporan, dan Notifikasi memanggil `invalidateAll` pada peristiwa yang relevan. Detail Laporan mencocokkan `incidentId` dengan `report.incident.id`.
+- Uji: `tests/blackbox/uc06-stream.test.ts` (API: cakupan, notifikasi, denyut) dan tambahan di `web/uc06-dashboard.test.ts` (Detail Laporan dan jumlah Notifikasi).

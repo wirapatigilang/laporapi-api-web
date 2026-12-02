@@ -42,3 +42,17 @@ UJ-06.01–06.12: 12/12 lulus. Kasus yang berubah: UJ-06.04 dan UJ-06.07 (Admin 
 
 **Catatan:** ubin citra satelit tidak termuat di lingkungan uji (akses jaringan ke peladen ubin dibatasi); garis batas, label, dan penanda tetap tampil.
 
+
+
+## Uji 2026-12-02 (amandemen pembaruan langsung lewat SSE)
+
+| Kode | Lapis | Acuan | Teknik | Masukan | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-06.15 | API | FR-011 | EP | Aliran Admin Polres dan Admin Polsek Sekadau Hilir terbuka; cek lapangan dan verifikasi Kejadian di Sekadau Hilir; laporan dan verifikasi di Nanga Mahap | Kedua admin menerima `incident-updated` untuk Sekadau Hilir dengan data `{ incidentId, reportId }`; Kejadian Nanga Mahap hanya diterima Admin Polres | Lulus |
+| UJ-06.16 | API | FR-012 | UC | Aliran terbuka; laporan baru; cek lapangan oleh Admin Polres; Admin Polsek menandai Notifikasi dibaca | `notification { unread }` saat tersambung; bertambah 1 setelah Notifikasi tersimpan hanya untuk penerimanya (Admin Polres tidak menerima untuk cek lapangan); berkurang 1 setelah dibaca | Lulus |
+| UJ-06.17 | API | FR-013 | BVA | Aliran dibiarkan tanpa peristiwa; tanpa token; token Warga | Denyut tiba ≤ 16 detik; tajuk `text/event-stream`, `no-transform`, `X-Accel-Buffering: no`; 401; 403 | Lulus |
+| UJ-06.18 | Web | FR-014 | UC | Admin Polres membuka Detail Laporan Diterima, laporan diverifikasi dari sesi lain; laporan baru masuk; Halaman Notifikasi terbuka saat laporan baru masuk | Status menjadi Laporan Diverifikasi dan Riwayat Status bertambah; angka Notifikasi di menu samping naik; butir baru muncul di atas daftar Notifikasi; semua tanpa memuat ulang halaman | Lulus |
+
+**Ringkasan:** UJ-06.15–06.18 lulus (UJ-06.15/06.16 sempat gagal di putaran pertama karena kesalahan skrip uji: kode 201 untuk cek lapangan dan urutan peristiwa Notifikasi laporan baru; kode aplikasi tidak berubah). Seluruh rangkaian: **151/151 lulus**.
+
+**Uji manual sambung ulang:** API dimatikan saat Dasbor terbuka → penanda menjadi "Menghubungkan…"; API dinyalakan lagi → penanda kembali "Terhubung langsung" dan data dimuat ulang.

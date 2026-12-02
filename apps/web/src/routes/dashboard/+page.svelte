@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
+	import { debounce, live, subscribeLive } from '#lib/live.svelte.js';
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import LeafletMap, { type MapPoint } from '#lib/components/LeafletMap.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
@@ -10,7 +11,7 @@
 	let { data }: PageProps = $props();
 	const unit = $derived(data.user.agency?.name ?? data.user.policeSector?.name ?? 'Polres Sekadau');
 	let newIds = $state<string[]>([]);
-	let live = $state(false);
+	const unread = $derived(live.unread ?? data.unread);
 
 	const today = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 		.format(new Date())
@@ -56,17 +57,16 @@
 	const filtered = $derived(Object.keys(data.filter).length > 0);
 
 	onMount(() => {
-		// UC-06 2a: Laporan baru masuk tanpa memuat ulang halaman.
-		const source = new EventSource('/dashboard/stream');
-		source.onopen = () => (live = true);
-		source.onerror = () => (live = false);
-		source.addEventListener('report-created', (e) => {
-			const { incidentId } = JSON.parse((e as MessageEvent).data);
-			if (!newIds.includes(incidentId)) newIds = [incidentId, ...newIds];
-			invalidateAll();
+		// UC-06 2a dan amandemen 2026-12-02: Laporan baru dan setiap perubahan Kejadian tampil tanpa memuat ulang halaman.
+		const refresh = debounce(() => invalidateAll());
+		return subscribeLive({
+			'report-created': ({ incidentId }) => {
+				if (incidentId && !newIds.includes(incidentId)) newIds = [incidentId, ...newIds];
+				refresh();
+			},
+			'incident-updated': refresh,
+			reconnected: refresh
 		});
-		source.addEventListener('incident-updated', () => invalidateAll());
-		return () => source.close();
 	});
 </script>
 
@@ -86,10 +86,10 @@
 			{/if}
 		</div>
 		<div class="top-actions">
-			<span class="live" data-testid="live-indicator" data-live={live}>{live ? 'Terhubung langsung' : 'Menghubungkan…'}</span>
-			<a class="bell" href="/notifications" aria-label={data.unread > 0 ? `Notifikasi, ${data.unread} belum dibaca` : 'Notifikasi'}>
+			<span class="live" data-testid="live-indicator" data-live={live.connected}>{live.connected ? 'Terhubung langsung' : 'Menghubungkan…'}</span>
+			<a class="bell" href="/notifications" data-testid="bell" aria-label={unread > 0 ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}>
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0" /></svg>
-				{#if data.unread > 0}<span class="dot"></span>{/if}
+				{#if unread > 0}<span class="dot" data-testid="bell-dot"></span>{/if}
 			</a>
 		</div>
 	</header>

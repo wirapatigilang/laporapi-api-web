@@ -1,8 +1,13 @@
 <script lang="ts">
 	import logo from '#lib/assets/logo.svg';
+	import { onMount } from 'svelte';
 	import { ROLE_LABELS } from '#lib/roles.js';
+	import { live, subscribeLive } from '#lib/live.svelte.js';
 
-	let { user, active = '', unread = 0 }: { user: SessionUser; active?: string; unread?: number } = $props();
+	let { user, active = '', unread: initialUnread = 0 }: { user: SessionUser; active?: string; unread?: number } = $props();
+	// Jumlah Notifikasi belum dibaca diperbarui langsung lewat SSE di semua halaman (UC-06 amandemen 2026-12-02).
+	const unread = $derived(live.unread ?? initialUnread);
+	onMount(() => subscribeLive());
 	const unit = $derived(user.agency?.name ?? user.policeSector?.name ?? 'Polres Sekadau');
 	const initials = $derived(
 		user.name
