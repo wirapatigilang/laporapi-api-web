@@ -1,9 +1,22 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
 	import AppHeader from '#lib/components/AppHeader.svelte';
+	import { debounce, live, subscribeLive } from '#lib/live.svelte.js';
 	import { formatDateTime } from '#lib/status.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// Notifikasi baru muncul di atas tanpa memuat ulang halaman (UC-06 amandemen 2026-12-02).
+	const refresh = debounce(() => invalidateAll());
+	let lastUnread: number | null = null;
+	$effect(() => {
+		const n = live.unread;
+		if (n !== null && lastUnread !== null && n !== lastUnread) refresh();
+		lastUnread = n;
+	});
+	onMount(() => subscribeLive({ reconnected: refresh }));
 </script>
 
 <svelte:head><title>Notifikasi · Lapor Api</title></svelte:head>

@@ -43,3 +43,11 @@ description: "Task list UC-06 Melihat Daftar dan Peta Laporan"
 - [x] TB03 Uji UJ-06.13 dan UJ-06.14
 - [x] TB04 Regresi seluruh rangkaian (137/137 lulus)
 
+
+
+## Amandemen 2026-12-02 (pembaruan langsung lewat SSE)
+- [x] TC01 Spec, plan, kontrak `GET /api/stream` (peristiwa `notification`, denyut, tajuk)
+- [x] TC02 `DashboardStream.notifyUnread`, `notifyAfterCommit`, tajuk anti-penyanggaan; `NotificationService` memanggilnya; siaran `requestFieldCheck`
+- [x] TC03 Web: `lib/live.svelte.ts`, penerus `/stream`, jumlah belum dibaca langsung di `AppHeader`, pembaruan Dasbor, Detail Laporan, Notifikasi
+- [x] TC04 Uji UJ-06.15–UJ-06.18
+- [x] TC05 Regresi seluruh rangkaian

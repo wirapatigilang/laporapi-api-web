@@ -1,6 +1,7 @@
 import type { SQL } from "bun";
 import { sql } from "../db/client";
 import type { IncidentMember } from "../repositories/incident-repository";
+import { DashboardStream } from "./dashboard-stream";
 import { PushService } from "./push-service";
 
 /**
@@ -17,20 +18,27 @@ export const NotificationService = {
     const body = report.policeSectorId
       ? `Laporan karhutla baru di Kecamatan ${report.districtName}, menunggu verifikasi.`
       : `Laporan karhutla baru di Kecamatan ${report.districtName}, menunggu verifikasi. Polsek belum ditentukan.`;
+    const saved: { id: string; recipientId: string }[] = [];
     for (const { id } of recipients) {
-      await tx`INSERT INTO notifications (recipient_id, report_id, title, body) VALUES (${id}, ${report.id}, ${title}, ${body})`;
+      saved.push(...(await tx`INSERT INTO notifications (recipient_id, report_id, title, body) VALUES (${id}, ${report.id}, ${title}, ${body})
+        RETURNING id, recipient_id AS "recipientId"`));
     }
     PushService.schedule();
+    DashboardStream.notifyAfterCommit(saved);
     return recipients.length;
   },
 
   /** NotificationService.send: satu Notifikasi per penerima (penerima ganda diabaikan). */
   async send(tx: SQL, recipientIds: string[], title: string, body: string, reportId: string | null = null) {
     const unique = [...new Set(recipientIds)];
+    const saved: { id: string; recipientId: string }[] = [];
     for (const id of unique) {
-      await tx`INSERT INTO notifications (recipient_id, report_id, title, body) VALUES (${id}, ${reportId}, ${title}, ${body})`;
+      saved.push(...(await tx`INSERT INTO notifications (recipient_id, report_id, title, body) VALUES (${id}, ${reportId}, ${title}, ${body})
+        RETURNING id, recipient_id AS "recipientId"`));
     }
     if (unique.length > 0) PushService.schedule();
+    // Amandemen UC-06 2026-12-02: jumlah belum dibaca di aplikasi web diperbarui lewat SSE setelah transaksi selesai.
+    DashboardStream.notifyAfterCommit(saved);
     return unique.length;
   },
 
@@ -79,6 +87,7 @@ export const NotificationService = {
   async markRead(userId: string, id: string) {
     const rows = await sql`UPDATE notifications SET is_read = true WHERE id = ${id} AND recipient_id = ${userId}
       RETURNING id, report_id AS "reportId", title, body, is_read AS "isRead", created_at AS "createdAt"`;
+    if (rows[0]) void DashboardStream.notifyUnread([userId]);
     return rows[0] ?? null;
   },
 

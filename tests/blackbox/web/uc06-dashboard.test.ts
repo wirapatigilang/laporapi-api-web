@@ -245,3 +245,38 @@ describe("UC-06 detail laporan", () => {
     expect(await sector.locator("path.district-own").getAttribute("class")).toContain("district-61.09.01");
   });
 });
+
+describe("UC-06 amandemen 2026-12-02: pembaruan langsung di web (SSE)", () => {
+  test("UJ-06.18 Detail Laporan, jumlah Notifikasi, dan Halaman Notifikasi diperbarui tanpa memuat ulang", async () => {
+    const report = await submitReport(citizen);
+    const page = await openPage();
+    await signIn(page, SEED.admin, SEED_PASSWORD);
+    await page.goto(`${WEB_URL}/reports/${report.id}`);
+    await page.waitForSelector('[data-testid="live-indicator"][data-live="true"]');
+    await page.evaluate(() => ((window as any).__belumDimuatUlang = true));
+    const historyBefore = await page.getByTestId("history-item").count();
+    expect(await page.getByTestId("report-status").innerText()).toContain("Laporan Diterima");
+
+    // Admin lain memverifikasi lewat API: status dan Riwayat Status di halaman terbuka ikut berubah.
+    expect((await api("POST", `/api/reports/${report.id}/verify`, {}, await tokens.admin())).status).toBe(200);
+    await page.waitForFunction(() => document.querySelector('[data-testid="report-status"]')?.textContent?.includes("Laporan Diverifikasi"), null, { timeout: 10000 });
+    expect(await page.getByTestId("history-item").count()).toBeGreaterThan(historyBefore);
+    expect(await page.evaluate(() => (window as any).__belumDimuatUlang)).toBe(true);
+
+    // Laporan baru menambah Notifikasi Admin Polres: angka di menu samping naik tanpa memuat ulang.
+    const unreadText = async () => ((await page.getByTestId("nav-unread").count()) ? Number(await page.getByTestId("nav-unread").innerText()) : 0);
+    const before = await unreadText();
+    const fresh = await submitReport(citizen);
+    await page.waitForFunction((n) => Number(document.querySelector('[data-testid="nav-unread"]')?.textContent ?? 0) > n, before, { timeout: 10000 });
+    expect(await page.evaluate(() => (window as any).__belumDimuatUlang)).toBe(true);
+
+    // Halaman Notifikasi: butir Laporan baru muncul di atas tanpa memuat ulang.
+    await page.goto(`${WEB_URL}/notifications`);
+    await page.waitForFunction(() => document.querySelector('[data-testid="nav-unread"]') !== null);
+    await page.evaluate(() => ((window as any).__belumDimuatUlang = true));
+    const another = await submitReport(citizen);
+    await page.waitForFunction((num) => document.querySelector('[data-testid="notification-item"]')?.textContent?.includes(num), another.reportNumber, { timeout: 10000 });
+    expect(await page.evaluate(() => (window as any).__belumDimuatUlang)).toBe(true);
+    expect(fresh.reportNumber).not.toBe(another.reportNumber);
+  });
+});

@@ -5,6 +5,9 @@
 	import { formatCoord, formatDateTime, formatMeters, STATUS_COLORS, type ReportStatus } from '#lib/status.js';
 	import { ROLE_LABELS } from '#lib/roles.js';
 	import { enhance } from '$app/forms';
+	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { debounce, live, subscribeLive } from '#lib/live.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -57,6 +60,18 @@
 		};
 	};
 
+	// Amandemen UC-06 2026-12-02: perubahan pada Kejadian ini (status, prioritas, penugasan, disposisi, riwayat)
+	// tampil tanpa memuat ulang. Isian formulir dan dialog yang sedang terbuka tetap.
+	onMount(() => {
+		const refresh = debounce(() => invalidateAll());
+		return subscribeLive({
+			'incident-updated': ({ incidentId }) => {
+				if (incidentId === data.report.incident?.id) refresh();
+			},
+			reconnected: refresh
+		});
+	});
+
 	const points: MapPoint[] = $derived.by(() => {
 		const list: MapPoint[] = [
 			{ id: 'report', latitude: r.latitude, longitude: r.longitude, status: r.status, label: `Lokasi laporan (${r.locationSource === 'PHOTO' ? 'koordinat foto' : 'GPS perangkat'})` }
@@ -93,6 +108,7 @@
 		{#if r.priority}<span class="tag" class:overdue={r.priority.value === 'EMERGENCY'} class:plain={r.priority.value !== 'EMERGENCY'} data-testid="priority-flag" data-priority={r.priority.value}>{r.priority.label}</span>{/if}
 		{#if activePersonnel.length}<span class="tag standby" data-testid="personnel-flag">Personel Polsek dikerahkan</span>{/if}
 		{#if r.isDuplicate}<span class="note" data-testid="duplicate-of">Tergabung dengan laporan <a href={`/reports/${r.primaryReport.id}`}>{r.primaryReport.reportNumber}</a></span>{/if}
+		<span class="live" data-testid="live-indicator" data-live={live.connected}>{live.connected ? 'Terhubung langsung' : 'Menghubungkan…'}</span>
 	</div>
 
 	{#if form?.message && !(confirming && form.action === confirming)}
@@ -497,6 +513,13 @@
 	.content { padding: 20px; max-width: 1180px; margin: 0 auto; }
 	.back { color: #b4442a; font-size: 14px; text-decoration: none; }
 	.head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
+	.live {
+		margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500;
+		background: var(--latar-permukaan); border: 1px solid var(--garis-default); color: var(--teks-sekunder);
+	}
+	.live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--teks-redup); }
+	.live[data-live='true'] { background: #e3f3e8; border-color: #e3f3e8; color: #1b6b3f; }
+	.live[data-live='true']::before { background: #2e9b5f; }
 	h1 { margin: 0; font-size: 26px; }
 	h2 { font-size: 15px; margin: 0 0 8px; }
 	.note { font-size: 14px; color: #5b524d; }
