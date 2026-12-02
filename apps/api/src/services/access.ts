@@ -54,13 +54,21 @@ export async function hasDisposition(incidentId: string): Promise<boolean> {
 
 /**
  * Petugas Instansi: Kejadian yang didisposisikan ke instansinya. Personel Polsek (Petugas Instansi bersatuan Polsek)
- * juga melihat Kejadian tempat ia ditugaskan Admin Polsek, dan Kejadian di wilayah Polseknya yang sudah didisposisikan.
+ * juga melihat Kejadian tempat ia ditugaskan Admin Polsek, dan Kejadian di wilayah Polseknya yang sudah didisposisikan
+ * atau berprioritas Darurat (siaga, UC-09 amandemen 2026-12-02 b).
  */
 export async function canOfficerSee(viewer: Viewer, incidentId: string, policeSectorId: string | null): Promise<boolean> {
   if (viewer.agencyId) return isDispatchedToAgency(incidentId, viewer.agencyId);
   if (!viewer.policeSectorId) return false;
   if (await isAssigned(incidentId, viewer.id)) return true;
-  return policeSectorId === viewer.policeSectorId && (await hasDisposition(incidentId));
+  if (policeSectorId !== viewer.policeSectorId) return false;
+  return (await isEmergency(incidentId)) || (await hasDisposition(incidentId));
+}
+
+/** Kejadian berprioritas Darurat (ditetapkan Admin Polsek, UC-09). */
+export async function isEmergency(incidentId: string): Promise<boolean> {
+  const rows = await sql`SELECT 1 FROM incidents WHERE id = ${incidentId} AND priority = 'EMERGENCY' LIMIT 1`;
+  return rows.length > 0;
 }
 
 /** Laporan utama Kejadian sudah didisposisikan ke Instansi ini (UC-10). */

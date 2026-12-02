@@ -79,3 +79,16 @@ Tanggal: 2026-12-02 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, SvelteKit + Svelte 5
 | UJ-04.30 | API | US2-4 | BVA | Keterangan 301 emoji | 422 "Keterangan maksimal 300 karakter" | Lulus |
 
 UJ-04.01–04.28 diuji ulang: 28/28 lulus. Seluruh rangkaian: **147/147 lulus** (137 kasus lama + 10 kasus baru).
+
+## Uji amandemen 2026-12-03 (permintaan tim mobile butir 7)
+
+Tanggal: 2026-12-02 · Lingkungan sama dengan uji amandemen 2026-12-02.
+
+| Kode | Lapis | Skenario | Teknik | Masukan / kondisi | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-04.31 | API | US9-1 | EP | Titik di Sekadau Hilir lalu dilaporkan; titik di Nanga Mahap | `inside: true`, nama kecamatan; laporan 201 dengan kecamatan yang sama | Lulus |
+| UJ-04.32 | API | US9-2 | EP | Titik di Pontianak lalu dilaporkan | `inside: false`, `district: null`; laporan 422 `OUTSIDE_SERVICE_AREA` | Lulus |
+| UJ-04.33 | API | US9-3 | BVA | Tanpa lat/lng; `lat=abc`; `lat=90.0001`; `lng=-180.5`; `lat=90&lng=180` | 422 per kolom; 200 pada batas rentang | Lulus |
+| UJ-04.34 | API | US9-4 | EP | Tanpa token; Admin Polres; Warga | 401; 403; 200, jumlah laporan, Notifikasi, dan riwayat tidak berubah | Lulus |
+
+Seluruh rangkaian: **154/154 lulus**.

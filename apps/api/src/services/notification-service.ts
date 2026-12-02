@@ -65,6 +65,14 @@ export const NotificationService = {
     );
   },
 
+  /** Seluruh personel Polsek aktif (Petugas Instansi bersatuan Polsek) dari Polsek wilayah Kejadian. */
+  async sectorPersonnel(tx: SQL, policeSectorId: string | null): Promise<string[]> {
+    if (!policeSectorId) return [];
+    return (await tx`SELECT id FROM users WHERE is_active AND role = 'AGENCY_OFFICER' AND police_sector_id = ${policeSectorId}`).map(
+      (r: { id: string }) => r.id,
+    );
+  },
+
   /**
    * Penerima disposisi (BR-11): seluruh Petugas Instansi aktif dari instansi (Damkar, BPBD, Manggala Agni, DLH, TNI)
    * dan personel Polsek wilayah Kejadian (Petugas Instansi yang satuannya Polsek).

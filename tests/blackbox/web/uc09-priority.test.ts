@@ -4,6 +4,7 @@ import { api, db, newCitizen, SEED, SEED_PASSWORD } from "../helpers";
 import { freshPoint, NANGA_MAHAP } from "../fixtures";
 import { closeOpenIncidents, historyOf, newSectorPersonnel, notificationsFor, statusOf, submitReport, tokens, userId, verifiedReport, type Citizen } from "../scenario";
 import { startFirmsMock, stopFirmsMock } from "../firms-mock";
+import { startFcmMock, stopFcmMock, waitForPush } from "../fcm-mock";
 import { closeBrowser, openPage, signIn, WEB_URL } from "./browser";
 
 let citizen: Citizen;
@@ -16,6 +17,7 @@ let reasonId: string;
 
 beforeAll(async () => {
   startFirmsMock();
+  startFcmMock();
   await closeOpenIncidents();
   citizen = await newCitizen();
   adminToken = await tokens.admin();
@@ -27,6 +29,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   stopFirmsMock();
+  stopFcmMock();
   await closeBrowser();
 });
 
@@ -148,8 +151,61 @@ describe("UC-09 prioritas dan personel Polsek", () => {
       (await db`SELECT recipient_id FROM notifications WHERE report_id = ${report.id} AND title = ${title}`).map((r: any) => r.recipient_id);
     expect(await recipients(`Penugasan darurat: laporan ${report.reportNumber}`)).toEqual([personnelId]);
     expect(await recipients(`Penarikan personel: laporan ${report.reportNumber}`)).toEqual([personnelId]);
-    expect(await notificationsFor(other.token, report.id)).toEqual([]);
+    // Sejak amandemen 2026-12-02 (b) personel lain hanya menerima Notifikasi siaga darurat (UJ-09.08).
+    expect((await notificationsFor(other.token, report.id)).map((n) => n.title)).toEqual([`Siaga darurat: laporan ${report.reportNumber}`]);
     await db`UPDATE users SET is_active = false WHERE id = ${other.id}`;
+  });
+
+  // Amandemen 2026-12-02 (b): notifikasi siaga darurat ke personel Polsek wilayah.
+  test("UJ-09.08 Admin Polsek menetapkan Darurat → seluruh personel Polsek wilayah menerima Notifikasi siaga dan push; personel Polsek lain tidak", async () => {
+    const mate = await newSectorPersonnel("Polsek Sekadau Hilir", "Personel Polsek Siaga");
+    const elsewhere = await newSectorPersonnel("Polsek Nanga Mahap", "Personel Polsek Nanga Mahap");
+    const device = `fcm-siaga-${crypto.randomUUID()}`;
+    expect((await api("POST", "/api/devices", { token: device, platform: "android" }, mate.token)).status).toBe(200);
+    const report = await submitReport(citizen);
+    expect((await priority(report.id, { priority: "EMERGENCY", note: "Api dekat permukiman" })).status).toBe(200);
+    const title = `Siaga darurat: laporan ${report.reportNumber}`;
+    for (const token of [personnelToken, mate.token]) {
+      const n = (await notificationsFor(token, report.id)).find((x) => x.title === title);
+      expect(n).toBeDefined();
+      expect(n.body).toBe("Admin Polsek Sekadau Hilir menetapkan kejadian karhutla di wilayah Polsek Anda sebagai Darurat. Catatan: Api dekat permukiman. Bersiap bila ditugaskan ke lokasi.");
+    }
+    expect(await notificationsFor(elsewhere.token, report.id)).toEqual([]);
+    const [push] = await waitForPush(device);
+    expect(push.body.message.notification.title).toBe(title);
+    expect(push.body.message.data).toMatchObject({ reportId: report.id, recipientId: mate.id });
+    await db`UPDATE users SET is_active = false WHERE id IN (${mate.id}, ${elsewhere.id})`;
+  });
+
+  test("UJ-09.09 Darurat ditetapkan lagi → tanpa Notifikasi siaga baru; Tidak Darurat → personel tidak diberi tahu; Tidak Darurat lalu Darurat → diberi tahu", async () => {
+    const title = (r: { reportNumber: string }) => `Siaga darurat: laporan ${r.reportNumber}`;
+    const count = async (r: { id: string; reportNumber: string }) => (await notificationsFor(personnelToken, r.id)).filter((n) => n.title === title(r)).length;
+    const a = await submitReport(citizen);
+    expect((await priority(a.id, { priority: "EMERGENCY" })).status).toBe(200);
+    expect((await priority(a.id, { priority: "EMERGENCY" })).status).toBe(200);
+    expect(await count(a)).toBe(1);
+    const b = await submitReport(citizen);
+    expect((await priority(b.id, { priority: "NON_EMERGENCY" })).status).toBe(200);
+    expect(await notificationsFor(personnelToken, b.id)).toEqual([]);
+    expect((await priority(b.id, { priority: "EMERGENCY" })).status).toBe(200);
+    expect(await count(b)).toBe(1);
+  });
+
+  test("UJ-09.10 personel Polsek wilayah yang belum ditugaskan membuka detail: Kejadian Darurat 200 (tanpa nomor HP pelapor); Tidak Darurat 403; Polsek lain 403", async () => {
+    const emergency = await submitReport(citizen);
+    expect((await priority(emergency.id, { priority: "EMERGENCY" })).status).toBe(200);
+    const d = await api("GET", `/api/reports/${emergency.id}`, undefined, personnelToken);
+    expect(d.status).toBe(200);
+    expect(d.body.report.reporter.phoneNumber).toBeNull();
+    expect((await api("GET", `/api/reports/${emergency.id}/photo`, undefined, personnelToken)).status).toBe(200);
+    // Belum masuk daftar tugas sampai ditugaskan atau didisposisikan.
+    expect((await api("GET", "/api/assignments", undefined, personnelToken)).body.assignments.some((x: any) => x.reportId === emergency.id)).toBe(false);
+    const normal = await submitReport(citizen);
+    expect((await priority(normal.id, { priority: "NON_EMERGENCY" })).status).toBe(200);
+    expect((await api("GET", `/api/reports/${normal.id}`, undefined, personnelToken)).status).toBe(403);
+    const elsewhere = await newSectorPersonnel("Polsek Nanga Mahap", "Personel Polsek Lain Wilayah");
+    expect((await api("GET", `/api/reports/${emergency.id}`, undefined, elsewhere.token)).status).toBe(403);
+    await db`UPDATE users SET is_active = false WHERE id = ${elsewhere.id}`;
   });
 
   test("UJ-09.05 tabel keputusan status: penarikan sebelum ditolak, prioritas atau penugasan setelah verifikasi → 409; tombol terkunci", async () => {
