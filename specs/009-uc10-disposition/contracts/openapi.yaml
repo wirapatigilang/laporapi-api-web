@@ -45,7 +45,7 @@ paths:
           description: Kejadian yang ditugaskan atau didisposisikan
           content:
             application/json:
-              example: { assignments: [{ reportId: "…", reportNumber: LA-0012, incidentId: "…", status: ASSIGNED, statusLabel: Petugas Ditugaskan, priority: EMERGENCY, priorityLabel: Darurat, latitude: 0.17, longitude: 110.93, district: { name: Sekadau Hilir }, reportedAt: "…", source: POLICE_OFFICER, assignedAt: "…", withdrawn: false, withdrawnAt: null, canUpdateStatus: true }] }
+              example: { assignments: [{ reportId: "…", reportNumber: LA-0012, incidentId: "…", status: ASSIGNED, statusLabel: Petugas Ditugaskan, priority: EMERGENCY, priorityLabel: Darurat, latitude: 0.17, longitude: 110.93, district: { name: Sekadau Hilir }, reportedAt: "…", source: POLICE_OFFICER, assignedAt: "… (paling awal dari penugasan dan disposisi untuk petugas ini, amandemen 2026-12-02)", withdrawn: false, withdrawnAt: null, canUpdateStatus: true }] }
         "403": { description: Bukan Petugas Polres atau Petugas Instansi }
   /api/reports/{id}:
     get:

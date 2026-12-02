@@ -21,7 +21,7 @@ export async function listAssignments(viewer: Viewer, query: Record<string, stri
   const rows = await sql`SELECT i.id AS "incidentId", p.id AS "reportId", p.report_number AS "reportNumber",
       p.current_status AS status, i.priority, p.latitude, p.longitude, d.name AS "districtName", p.reported_at AS "reportedAt",
       a.kind AS "assignmentKind", a.assigned_at AS "assignedAt", a.withdrawn_at AS "withdrawnAt",
-      dp.dispatched_at AS "dispatchedAt"
+      dp.dispatched_at AS "dispatchedAt", LEAST(a.assigned_at, dp.dispatched_at) AS "firstAssignedAt"
     FROM incidents i
     JOIN reports p ON p.id = i.primary_report_id
     JOIN districts d ON d.id = p.district_id
@@ -51,7 +51,8 @@ export async function listAssignments(viewer: Viewer, query: Record<string, stri
       reportedAt: r.reportedAt,
       // POLICE_OFFICER: penugasan Admin Polres; SECTOR_PERSONNEL: penugasan Admin Polsek; DISPOSITION: disposisi.
       source: r.assignmentKind ?? "DISPOSITION",
-      assignedAt: r.assignedAt ?? r.dispatchedAt,
+      // Waktu paling awal dari penugasan dan disposisi untuk petugas ini (amandemen UC-10 2026-12-02).
+      assignedAt: r.firstAssignedAt,
       withdrawn: !!r.withdrawnAt,
       withdrawnAt: r.withdrawnAt,
       // FR-22 mobile: tindakan status hanya untuk Petugas Polres yang ditugaskan.

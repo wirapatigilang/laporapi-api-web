@@ -24,6 +24,7 @@ Padanan istilah domain (skripsi, teks use case, antarmuka) dengan nama dalam kod
 | Laporan utama | primary report | `incidents.primary_report_id` | |
 | Riwayat Status | `StatusHistory` | `status_histories` | `type`: `STATUS` / `ACTIVITY` (kegiatan); jenis kegiatan di kolom `activity` |
 | Notifikasi | `Notification` | `notifications` | |
+| Perangkat (HP penerima notifikasi push) | `Device` | `devices` | token FCM, amandemen 2026-12-02 |
 | Alasan Penolakan | `RejectionReason` | `rejection_reasons` | kode `CONTROLLED_BURNING`, `LOCATION_MISMATCH`, `UNCLEAR_PHOTO`, `PRANK`, `OTHER` (wajib catatan) |
 | Tanda "personel Polsek dikerahkan" | `sectorPersonnelDeployed` | (dihitung dari `assignments`) | |
 | Kata sandi awal | `initialPassword` | (tidak disimpan) | ditampilkan sekali saat akun petugas dibuat |
@@ -80,4 +81,4 @@ Kode lama `SECTOR_STANDBY`, `AGENCY_ADDED`, `DISPATCH_CONFIRMED`, `TEAM_DEPARTED
 
 ## Layanan API (control)
 
-`AuthService`, `ReportService`, `ExifService`, `GeoService`, `DuplicateDetectionService`, `NotificationService`, `ReportNumberService`, `FirmsClient`, `DashboardStream`, `VerificationService`, `RejectionService`, `SectorPriorityService`, `DispositionService`, `HandlingService`, `ResolutionService`, `ClosureService` (beserta `AutoCloseJob`), `OfficerAccountService`.
+`AuthService`, `ReportService`, `ExifService`, `GeoService`, `DuplicateDetectionService`, `NotificationService`, `DeviceService`, `PushService`, `ReportNumberService`, `FirmsClient`, `DashboardStream`, `VerificationService`, `RejectionService`, `SectorPriorityService`, `DispositionService`, `HandlingService`, `ResolutionService`, `ClosureService` (beserta `AutoCloseJob`), `OfficerAccountService`.

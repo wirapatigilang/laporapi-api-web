@@ -136,6 +136,22 @@ describe("UC-09 prioritas dan personel Polsek", () => {
     expect(again.body.error.message).toBe("Tidak ada personel Polsek yang sedang dikerahkan");
   });
 
+  // Amandemen 2026-12-02 (permintaan tim mobile): penerima notifikasi penugasan dan penarikan hanya personel yang ditugaskan.
+  test("UJ-09.07 dua personel Polsek, hanya satu ditugaskan → notifikasi penugasan dan penarikan hanya untuk personel itu", async () => {
+    const other = await newSectorPersonnel("Polsek Sekadau Hilir", "Personel Polsek Lain");
+    const report = await submitReport(citizen);
+    expect((await priority(report.id, { priority: "EMERGENCY" })).status).toBe(200);
+    expect((await assign(report.id, [personnelId])).status).toBe(201);
+    expect((await api("POST", `/api/reports/${report.id}/reject`, { reasonId }, adminToken)).status).toBe(200);
+    expect((await api("POST", `/api/reports/${report.id}/sector-personnel/withdraw`, {}, sectorToken)).status).toBe(200);
+    const recipients = async (title: string) =>
+      (await db`SELECT recipient_id FROM notifications WHERE report_id = ${report.id} AND title = ${title}`).map((r: any) => r.recipient_id);
+    expect(await recipients(`Penugasan darurat: laporan ${report.reportNumber}`)).toEqual([personnelId]);
+    expect(await recipients(`Penarikan personel: laporan ${report.reportNumber}`)).toEqual([personnelId]);
+    expect(await notificationsFor(other.token, report.id)).toEqual([]);
+    await db`UPDATE users SET is_active = false WHERE id = ${other.id}`;
+  });
+
   test("UJ-09.05 tabel keputusan status: penarikan sebelum ditolak, prioritas atau penugasan setelah verifikasi → 409; tombol terkunci", async () => {
     const received = await submitReport(citizen);
     const early = await api("POST", `/api/reports/${received.id}/sector-personnel/withdraw`, {}, sectorToken);

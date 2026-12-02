@@ -87,6 +87,30 @@ describe("UC-10 disposisi dan penugasan Petugas Polres", () => {
     expect((await api("GET", "/api/assignments", undefined, adminToken)).status).toBe(403);
   });
 
+  // Amandemen 2026-12-02 (permintaan tim mobile): assignedAt = waktu paling awal dari penugasan dan disposisi.
+  test("UJ-10.08 daftar tugas: assignedAt = waktu paling awal dari penugasan dan disposisi untuk petugas itu", async () => {
+    const report = await submitReport(citizen);
+    expect((await api("POST", `/api/reports/${report.id}/priority`, { priority: "EMERGENCY" }, sectorToken)).status).toBe(200);
+    const personnelId = await userId(SEED.sectorPersonnel);
+    expect((await api("POST", `/api/reports/${report.id}/sector-personnel`, { officerIds: [personnelId] }, sectorToken)).status).toBe(201);
+    expect((await api("POST", `/api/reports/${report.id}/verify`, {}, adminToken)).status).toBe(200);
+    expect((await dispose(report.id, adminToken)).status).toBe(201);
+    const [{ first_dispatch }] = await db`SELECT min(dispatched_at) AS first_dispatch FROM dispatches WHERE report_id = ${report.id}`;
+    const [{ personnel_at }] = await db`SELECT a.assigned_at AS personnel_at FROM assignments a WHERE a.officer_id = ${personnelId}
+      AND a.incident_id = (SELECT incident_id FROM reports WHERE id = ${report.id})`;
+    const [{ police_at }] = await db`SELECT a.assigned_at AS police_at FROM assignments a WHERE a.kind = 'POLICE_OFFICER'
+      AND a.incident_id = (SELECT incident_id FROM reports WHERE id = ${report.id})`;
+    const at = async (token: string) =>
+      new Date((await api("GET", "/api/assignments", undefined, token)).body.assignments.find((a: any) => a.reportId === report.id).assignedAt).getTime();
+    // Personel Polsek: ditugaskan Admin Polsek sebelum disposisi → waktu penugasan.
+    expect(personnel_at.getTime()).toBeLessThan(first_dispatch.getTime());
+    expect(await at(personnelToken)).toBe(personnel_at.getTime());
+    // Petugas Polres: disposisi tercatat sesaat sebelum penugasannya → waktu disposisi.
+    expect(await at(policeToken)).toBe(Math.min(first_dispatch.getTime(), police_at.getTime()));
+    // Petugas Instansi: hanya disposisi.
+    expect(await at(bpbdToken)).toBeGreaterThanOrEqual(first_dispatch.getTime());
+  });
+
   test("UJ-10.03 Petugas Polres tidak dipilih → pesan di dialog, status tetap", async () => {
     const report = await verifiedReport(citizen, adminToken);
     const page = await openDisposeDialog(report.id);

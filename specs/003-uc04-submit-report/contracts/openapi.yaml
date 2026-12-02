@@ -20,7 +20,7 @@ paths:
                 deviceLng: { type: number, minimum: -180, maximum: 180 }
                 gpsAccuracy: { type: number, minimum: 0, description: meter }
                 reportedAt: { type: string, format: date-time }
-                description: { type: string, maxLength: 300 }
+                description: { type: string, maxLength: 300, description: "Maksimal 300 karakter dihitung per code point (emoji = 1), amandemen 2026-12-02" }
                 clientId: { type: string, maxLength: 100 }
       responses:
         "201":

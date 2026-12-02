@@ -25,7 +25,7 @@ async function closeIncident(tx: SQL, incident: LockedIncident, actor: Viewer | 
   const note = actor ? null : AUTO_CLOSE_NOTE;
   const members = await IncidentCommands.applyStatus(tx, incident.incidentId, "CLOSED", actor?.id ?? null, note);
   await IncidentCommands.close(tx, incident.incidentId);
-  for (const m of members) {
+  for (const m of NotificationService.latestPerCitizen(members)) {
     if (actor && m.reporterId === actor.id) continue;
     await NotificationService.send(tx, [m.reporterId], `Laporan ${m.reportNumber} ditutup`,
       actor ? "Warga pelapor menyatakan pemadaman selesai. Laporan ditutup." : `${AUTO_CLOSE_NOTE}.`, m.id);

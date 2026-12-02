@@ -67,3 +67,15 @@ Seluruh uji Black Box dijalankan ulang setelah migrasi `005_rename_reporter_role
 ## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
 
 UJ-04.01–04.28: 28/28 lulus. Kasus yang berubah: UJ-04.01 (penerima Notifikasi Admin Polsek). Seluruh rangkaian: **135/135 lulus**.
+
+
+## Uji amandemen 2026-12-02 (permintaan tim mobile)
+
+Tanggal: 2026-12-02 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, SvelteKit + Svelte 5, PostgreSQL 16 (`lapor_api_test`), Chromium (Playwright); API dijalankan dengan FIRMS tiruan (`:3199`) dan FCM tiruan (`:3198`, service account uji dari `tests/blackbox/fcm-test-account.ts`).
+
+| Kode | Lapis | Skenario | Teknik | Masukan / kondisi | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-04.29 | API | US2-3 | BVA | Keterangan 150 emoji + 150 huruf (300 karakter, 450 satuan UTF-16) | 201, keterangan tersimpan utuh | Lulus |
+| UJ-04.30 | API | US2-4 | BVA | Keterangan 301 emoji | 422 "Keterangan maksimal 300 karakter" | Lulus |
+
+UJ-04.01–04.28 diuji ulang: 28/28 lulus. Seluruh rangkaian: **147/147 lulus** (137 kasus lama + 10 kasus baru).

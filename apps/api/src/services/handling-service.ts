@@ -60,7 +60,7 @@ export const HandlingService = {
       await ensureAssignedPoliceOfficer(tx, user, incident);
       if (!ReportStatusRules.canTransitionTo(incident.status, "IN_PROGRESS")) throw transitionError(incident.status, "IN_PROGRESS");
       const members = await IncidentCommands.applyStatus(tx, incident.incidentId, "IN_PROGRESS", user.id, note);
-      for (const m of members) {
+      for (const m of NotificationService.latestPerCitizen(members)) {
         await NotificationService.send(tx, [m.reporterId], `Laporan ${m.reportNumber}: penanganan berlangsung`,
           `Petugas Polres ${user.name} sudah di lokasi dan pemadaman api dimulai.`, m.id);
       }

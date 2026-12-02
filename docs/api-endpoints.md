@@ -92,6 +92,7 @@ Semua galat memakai bentuk yang sama:
 | GET | `/api/reports/:id/photo` | semua (sesuai cakupan) | UC-05, UC-06 |
 | GET | `/api/notifications` | semua yang masuk | UC-05 |
 | POST | `/api/notifications/:id/read` | semua yang masuk | UC-05 |
+| POST | `/api/devices` | semua yang masuk (Android) | UC-05, amandemen 2026-12-02 |
 | GET | `/api/incidents` | ADMIN, SECTOR_ADMIN | UC-06 |
 | GET | `/api/stream` (SSE) | ADMIN, SECTOR_ADMIN | UC-06 |
 | GET | `/api/districts`, `/api/police-sectors` | ADMIN, SECTOR_ADMIN | UC-06 |

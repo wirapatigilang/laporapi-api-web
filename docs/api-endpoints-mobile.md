@@ -1,6 +1,6 @@
 # Dokumentasi Endpoint API untuk Aplikasi Android Lapor Api
 
-Versi: 30 November 2026. Disusun dari kode cabang `main` repo `laporapi-api-web` (commit `4819e84`, setelah PR #9 dan #10: penyelarasan requirement aplikasi mobile v0.7 dan BPMN to-be).
+Versi: 2 Desember 2026. Disusun dari kode repo `laporapi-api-web` setelah PR #9 dan #10 (penyelarasan requirement aplikasi mobile v0.7 dan BPMN to-be), ditambah pemenuhan "Permintaan Tim Mobile ke Tim Web" 2 Desember 2026 (lihat bagian 10).
 
 Dokumen ini hanya memuat endpoint yang dipakai aplikasi Android, yaitu untuk peran **Warga** (`CITIZEN`), **Petugas Polres** (`POLICE_OFFICER`), dan **Petugas Instansi** (`AGENCY_OFFICER`, termasuk personel Polsek). Endpoint web untuk Admin Polres dan Admin Polsek ada di `dokumentasi-endpoint-api.md`.
 
@@ -88,6 +88,7 @@ Laporan baru yang berjarak ≤ 50 m dari Kejadian yang masih terbuka (dan belum 
 | POST | `/api/reports/:id/close` | ✓ | | |
 | GET | `/api/notifications` | ✓ | ✓ | ✓ |
 | POST | `/api/notifications/:id/read` | ✓ | ✓ | ✓ |
+| POST | `/api/devices` | ✓ | ✓ | ✓ |
 
 Petugas Instansi hanya melihat; tidak ada tindakan status (BR-18).
 
@@ -189,7 +190,7 @@ Body `multipart/form-data`:
 | `deviceLng` | angka (teks) | tidak* | -180 s.d. 180 |
 | `gpsAccuracy` | angka (teks) | tidak | meter, ≥ 0 |
 | `reportedAt` | string | tidak | ISO 8601; bila kosong dipakai waktu server |
-| `description` | string | tidak | maks. 300 karakter |
+| `description` | string | tidak | maks. 300 karakter, dihitung per karakter (*code point*): satu emoji = 1 |
 | `clientId` | string | tidak | maks. 100; UUID buatan aplikasi agar kirim ulang (sinyal putus) tidak membuat laporan ganda |
 
 \* Lokasi utama dari GPS perangkat. Bila tidak dikirim, dipakai koordinat EXIF foto. Bila keduanya tidak ada → `LOCATION_UNAVAILABLE`. Bila keduanya ada dan selisihnya > 50 m, laporan tetap diterima dengan `hasLocationMismatch: true`.
@@ -263,6 +264,7 @@ Hanya laporan milik Warga itu (selain itu `403`).
     "status": "RESOLVED", "statusLabel": "Penanganan Selesai",
     "photoUrl": "/api/reports/uuid/photo",
     "latitude": -0.0345, "longitude": 110.9512,
+    "gpsAccuracy": 8,
     "district": { "name": "Sekadau Hilir" },
     "policeSector": { "name": "Polsek Sekadau Hilir" },
     "reportedAt": "...", "receivedAt": "...",
@@ -285,6 +287,7 @@ Hanya laporan milik Warga itu (selain itu `403`).
 
 | Field | Keterangan |
 |---|---|
+| `gpsAccuracy` | akurasi GPS perangkat saat melapor (meter), sama dengan yang dikirim; `null` bila tidak dikirim |
 | `history` | hanya perubahan status (tanpa kegiatan internal petugas) |
 | `rejection` | bila `REJECTED`: `{ "code": "PRANK", "reason": "Laporan iseng", "note": null }` |
 | `handlingOfficer` | Petugas Polres yang ditugaskan (nama saja, tanpa nomor HP dan posisi), atau `null` |
@@ -344,6 +347,7 @@ Isi daftar:
 | Field | Keterangan |
 |---|---|
 | `source` | `POLICE_OFFICER` (ditugaskan Admin Polres), `SECTOR_PERSONNEL` (dikerahkan Admin Polsek), `DISPOSITION` (dari disposisi instansi) |
+| `assignedAt` | waktu paling awal dari penugasan dan disposisi untuk petugas itu |
 | `withdrawn` | personel Polsek yang sudah ditarik Admin Polsek |
 | `canUpdateStatus` | `true` hanya untuk Petugas Polres yang ditugaskan dan status `ASSIGNED`/`IN_PROGRESS` → tampilkan tombol aksi |
 
@@ -471,11 +475,47 @@ Notifikasi yang diterima aplikasi Android:
 | Petugas Instansi / personel Polsek | disposisi baru, pemadaman selesai |
 | Personel Polsek | juga: penugasan darurat dari Admin Polsek (bisa sebelum laporan diverifikasi), penarikan personel bila laporan ditolak |
 
-Push (FCM) belum dibuat. Untuk sekarang aplikasi mengambil daftar ini saat dibuka, saat kembali ke layar, atau berkala.
+Setiap notifikasi di daftar ini juga dikirim lewat push FCM ke perangkat penerima yang terdaftar (`POST /api/devices`, bagian 6.4). Notifikasi perubahan status untuk Warga dikirim **satu per Warga per perubahan**: bila Warga punya dua laporan dalam satu kejadian, `reportId` = laporan terbaru miliknya pada kejadian itu.
 
 ### 6.3 `POST /api/notifications/:id/read`
 
 Respons `200`: `{ "notification": { ...isRead: true } }`. Galat `404` bila bukan milik pengguna.
+
+### 6.4 `POST /api/devices` — Daftarkan perangkat untuk push
+
+Panggil setiap kali berhasil masuk dan setiap kali aplikasi dibuka dengan sesi tersimpan. Semua peran Android.
+
+```http
+POST /api/devices
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "token": "<token FCM perangkat>", "platform": "android" }
+```
+
+Respons `200`: `{ "message": "Perangkat terdaftar", "device": { "platform": "android", "createdAt": "...", "updatedAt": "..." } }`.
+
+| Aturan | Keterangan |
+|---|---|
+| Pemilik perangkat | satu token hanya milik akun yang terakhir mendaftarkannya; token yang sama dari akun lain memindah kaitannya, jadi notifikasi akun sebelumnya tidak lagi sampai ke HP itu |
+| Idempoten | token dan akun yang sama dikirim berulang tidak membuat data ganda |
+| Galat | `401` sesi tidak sah; `422` `fields.token` "Token perangkat wajib diisi" atau `fields.platform` "Platform harus android" |
+| Token kedaluwarsa | token yang ditolak FCM (tidak terdaftar lagi) dihapus server; aplikasi cukup mendaftar ulang saat dibuka |
+
+Isi pesan push (FCM HTTP v1), satu pesan per notifikasi per perangkat:
+
+```json
+{
+  "message": {
+    "token": "<token perangkat>",
+    "notification": { "title": "<sama persis dengan title di GET /api/notifications>", "body": "<sama persis dengan body>" },
+    "data": { "id": "<id notifikasi>", "reportId": "<reportId notifikasi>", "recipientId": "<id pengguna penerima>", "createdAt": "2026-12-02T03:02:05.123Z" },
+    "android": { "priority": "high" }
+  }
+}
+```
+
+Semua nilai `data` berupa string, tanpa tombol aksi. Bandingkan `recipientId` dengan pengguna yang sedang masuk sebelum membuka detail laporan. Push dikirim sesaat (± 1 detik) setelah notifikasi tersimpan. Bila server belum diberi kredensial Firebase, push dilewati, tetapi notifikasi tetap ada di `GET /api/notifications`.
 
 ---
 
@@ -507,6 +547,20 @@ Akun Warga dibuat lewat `POST /api/auth/register`. Untuk menguji alur petugas, l
 
 ## 9. Belum ada di API
 
-- `POST /devices` (pendaftaran token FCM) dan push notification: menunggu kesepakatan P-08.
 - Pembatalan laporan oleh Warga: belum ada di requirement mobile v0.7 maupun kode.
 - Refresh token: belum ada; masuk ulang setelah 12 jam.
+
+---
+
+## 10. Perubahan 2 Desember 2026 (permintaan tim mobile)
+
+| No | Permintaan | Hasil |
+|---|---|---|
+| 1 | `POST /api/devices` dan push FCM | dibuat (bagian 6.4); push aktif setelah kredensial Firebase dipasang di server |
+| 2 | `gpsAccuracy` di detail Warga | ditambahkan (bagian 4.3) |
+| 3 | batas 300 karakter per *code point* | diterapkan; emoji dihitung 1 |
+| 4 | satu notifikasi per Warga per perubahan status | diterapkan; `reportId` = laporan terbaru Warga pada kejadian |
+| 5 | `assignedAt` paling awal | `GET /api/assignments` mengirim waktu paling awal dari penugasan dan disposisi untuk petugas itu |
+| 6 | penerima notifikasi penugasan dan penarikan personel Polsek | sudah sesuai: hanya personel yang ditugaskan; disposisi ke seluruh Petugas Instansi termasuk personel Polsek wilayah kejadian |
+
+Teks catatan riwayat "Ditutup otomatis setelah 3 hari tanpa konfirmasi Warga" tidak diubah.

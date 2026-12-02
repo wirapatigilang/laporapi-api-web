@@ -71,3 +71,15 @@ Alternate course:
 ## Success Criteria *(mandatory)*
 - **SC-001**: UJ-10.01–UJ-10.07 lulus.
 - **SC-002**: Seluruh uji fitur lain tetap lulus (regresi).
+
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+
+Sumber: dokumen "Permintaan Tim Mobile ke Tim Web" (2 Desember 2026, pengecekan kode commit `0731d2f` oleh tim Android).
+
+- `GET /api/assignments`: `assignedAt` adalah waktu **paling awal** dari penugasan (Petugas Polres atau personel Polsek) dan disposisi untuk petugas itu. Sebelumnya waktu penugasan didahulukan walaupun disposisi lebih awal.
+- Penerima Notifikasi disposisi tetap: seluruh Petugas Instansi termasuk personel Polsek wilayah Kejadian (FR-002, sudah sesuai permintaan butir 6).
+- Skenario tambahan US1-3: **Given** personel Polsek ditugaskan sebelum verifikasi lalu Kejadian didisposisikan, **When** daftar tugas diminta, **Then** `assignedAt` personel = waktu penugasan, Petugas Polres = waktu disposisi, Petugas Instansi ≥ waktu disposisi.
+
+Kasus uji baru: UJ-10.08.

@@ -91,7 +91,8 @@ export const ReportService = {
     }
 
     const description = typeof body.description === "string" ? body.description.trim() : "";
-    if (description.length > DESCRIPTION_MAX) errors.description = `Keterangan maksimal ${DESCRIPTION_MAX} karakter`;
+    // Dihitung per karakter (code point), bukan satuan UTF-16: satu emoji = 1 karakter, sama dengan aplikasi Android.
+    if ([...description].length > DESCRIPTION_MAX) errors.description = `Keterangan maksimal ${DESCRIPTION_MAX} karakter`;
 
     const lat = parseNumber(body.deviceLat, "deviceLat", errors, "Lintang");
     const lng = parseNumber(body.deviceLng, "deviceLng", errors, "Bujur");

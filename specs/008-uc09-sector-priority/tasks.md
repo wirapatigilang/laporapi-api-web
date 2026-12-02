@@ -22,3 +22,7 @@ description: "Task list UC-09 Menetapkan Prioritas dan Mengerahkan Personel Pols
 ## Phase 4: Uji
 - [x] T008 [US1–US3] `tests/blackbox/web/uc09-priority.test.ts` UJ-09.01–09.06; hapus `uc09-standby.test.ts`
 - [x] T009 Regresi seluruh rangkaian
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+- [x] TB01 Uji UJ-09.07 (penerima notifikasi penugasan dan penarikan); tanpa perubahan kode

@@ -21,7 +21,7 @@ export const ResolutionService = {
       if (incident.status !== "IN_PROGRESS") throw transitionError(incident.status, "RESOLVED");
       const members = await IncidentCommands.applyStatus(tx, incident.incidentId, "RESOLVED", officer.id, note);
       await IncidentCommands.markResolved(tx, incident.incidentId);
-      for (const m of members) {
+      for (const m of NotificationService.latestPerCitizen(members)) {
         // FR-17 mobile: permintaan konfirmasi selesai kepada Warga.
         await NotificationService.send(tx, [m.reporterId], `Laporan ${m.reportNumber}: pemadaman selesai, mohon konfirmasi`,
           `Petugas Polres ${officer.name} menyatakan pemadaman selesai. Nyatakan pemadaman selesai di aplikasi bila api sudah padam. Tanpa konfirmasi dalam ${AUTO_CLOSE_HOURS / 24} hari, laporan ditutup otomatis.`, m.id);

@@ -47,3 +47,8 @@ Hasil: **lolos**.
 ## Tinjauan amandemen 2026-11-30
 
 Requirements Review: perubahan dari requirement mobile v0.7 dan BPMN to-be diterima (lihat bagian Amandemen di `spec.md`). Critical Design Review: kode yang terdampak (`citizen-view`, penambah detail `DispositionService` dan `ClosureService`) dan kontrak diperiksa ulang. Hasil uji: UJ-05.01–05.08: 8/8 lulus.
+
+
+## Tinjauan amandemen 2026-12-02 (permintaan tim mobile)
+
+Requirements Review: permintaan wajib 1 (perangkat dan push FCM), 2 (`gpsAccuracy`), dan disarankan 4 (satu Notifikasi per Warga per perubahan) diterima; tidak bertentangan dengan constitution v2.0.0 maupun keputusan sebelumnya. Teks catatan "Ditutup otomatis setelah 3 hari tanpa konfirmasi Warga" tidak diubah. Critical Design Review: kontrak tambahan saja (field dan endpoint baru), bentuk lama tetap. *Menunggu persetujuan penulis.*

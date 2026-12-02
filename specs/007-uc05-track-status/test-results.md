@@ -25,3 +25,19 @@ FR-001–FR-005 punya kode dan kasus uji. Hasil: **converged**.
 ## Uji ulang 2026-11-30 (amandemen requirement mobile v0.7 + BPMN)
 
 UJ-05.01–05.08: 8/8 lulus. Kasus yang berubah: UJ-05.04 (nama Petugas Polres, `canClose: false`). Seluruh rangkaian: **135/135 lulus**.
+
+
+## Uji amandemen 2026-12-02 (permintaan tim mobile)
+
+Tanggal: 2026-12-02 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, SvelteKit + Svelte 5, PostgreSQL 16 (`lapor_api_test`), Chromium (Playwright); API dijalankan dengan FIRMS tiruan (`:3199`) dan FCM tiruan (`:3198`, service account uji dari `tests/blackbox/fcm-test-account.ts`).
+
+| Kode | Lapis | Skenario | Teknik | Masukan / kondisi | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-05.09 | API | US4-1 | EP | `POST /api/devices` tanpa sesi; token kosong; platform `ios`; token sama dua kali; Petugas Polres | 401; 422 `fields.token`; 422 `fields.platform`; 200 dan satu baris perangkat; 200 | Lulus |
+| UJ-05.10 | API | US4-2 | UC | Perangkat Warga terdaftar, Admin memverifikasi | Push FCM: title/body sama dengan daftar Notifikasi; `data` string `id`, `reportId`, `recipientId`, `createdAt`; `android.priority = high` | Lulus |
+| UJ-05.11 | API | US4-3 | ST | Token didaftarkan akun A lalu akun B; laporan A dan B diverifikasi | Perangkat milik B; hanya satu push (milik B) ke token itu | Lulus |
+| UJ-05.12 | API | US4-4 | EP | FCM menjawab 404 `UNREGISTERED` | Perangkat dihapus | Lulus |
+| UJ-05.13 | API | US2-5 | EP | Akurasi GPS 12,5; tanpa akurasi | `gpsAccuracy` 12,5; `null` | Lulus |
+| UJ-05.14 | API | US3-2 | DT | Warga punya laporan utama dan laporan ganda; Warga lain ikut; Admin memverifikasi | Satu Notifikasi untuk Warga itu dengan `reportId` laporan terbarunya; Warga lain tetap satu | Lulus |
+
+UJ-05.01–05.08 diuji ulang: 8/8 lulus. Seluruh rangkaian: **147/147 lulus** (137 kasus lama + 10 kasus baru).
