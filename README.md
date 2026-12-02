@@ -35,6 +35,19 @@ bun run dev:web
 Nilai bawaan sudah cocok dengan langkah di atas. Untuk mengubahnya, atur variabel lingkungan
 (lihat `.env.example`): `DATABASE_URL`, `PORT`, `JWT_SECRET`, `UPLOAD_DIR`; untuk web `API_URL`.
 
+Notifikasi push ke Android (FCM) aktif bila API diberi service account Firebase lewat
+`FCM_SERVICE_ACCOUNT_FILE` (path berkas JSON) atau `FCM_SERVICE_ACCOUNT_JSON` (isi JSON).
+Tanpa itu push dilewati dan notifikasi tetap tersimpan.
+
+Uji Black Box memerlukan API yang dijalankan dengan layanan tiruan FIRMS dan FCM:
+
+```bash
+bun tests/blackbox/fcm-test-account.ts   # service account TIRUAN untuk uji
+FIRMS_BASE_URL=http://localhost:3199 FIRMS_MAP_KEY=test \
+FCM_SERVICE_ACCOUNT_FILE=$PWD/tests/blackbox/fixtures/generated/fcm-service-account.json \
+FCM_API_BASE_URL=http://localhost:3198 DATABASE_URL=postgres://lapor:lapor@localhost:5432/lapor_api_test bun run dev:api
+```
+
 ### Akun data awal (hanya untuk pengembangan)
 
 Kata sandi semua akun: `LaporApi#2026`

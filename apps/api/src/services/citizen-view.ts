@@ -66,6 +66,8 @@ export async function citizenDetail(report: ReportRow) {
       photoUrl: `/api/reports/${report.id}/photo`,
       latitude: report.latitude,
       longitude: report.longitude,
+      // Akurasi GPS perangkat saat melapor, dalam meter (null bila tidak dikirim). Amandemen 2026-12-02.
+      gpsAccuracy: report.gpsAccuracy,
       district: { name: report.districtName },
       policeSector: report.policeSectorName ? { name: report.policeSectorName } : null,
       reportedAt: report.reportedAt,

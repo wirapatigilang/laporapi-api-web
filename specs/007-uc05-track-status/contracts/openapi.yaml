@@ -1,5 +1,5 @@
 openapi: 3.1.0
-info: { title: Lapor Api — UC-05 Memantau Status Laporan, version: 0.7.0 }
+info: { title: Lapor Api — UC-05 Memantau Status Laporan, version: 0.8.0 }
 paths:
   /api/reports/mine:
     get:
@@ -25,7 +25,7 @@ paths:
           content:
             application/json:
               example:
-                report: { id: "…", reportNumber: LA-0031, status: REJECTED, statusLabel: Laporan Ditolak, photoUrl: "/api/reports/…/photo", latitude: 0.0312, longitude: 110.95, district: { name: Sekadau Hilir }, policeSector: { name: Polsek Sekadau Hilir }, reportedAt: "…", receivedAt: "…", description: null, isDuplicate: true, primaryReportNumber: LA-0030, duplicateNote: "Tergabung dengan laporan #LA-0030", rejection: { code: PRANK, reason: Laporan iseng, note: null }, history: [{ status: RECEIVED, statusLabel: Laporan Diterima, actorName: Warga, note: null, createdAt: "…" }] }
+                report: { id: "…", reportNumber: LA-0031, status: REJECTED, statusLabel: Laporan Ditolak, photoUrl: "/api/reports/…/photo", latitude: 0.0312, longitude: 110.95, gpsAccuracy: 8, district: { name: Sekadau Hilir }, policeSector: { name: Polsek Sekadau Hilir }, reportedAt: "…", receivedAt: "…", description: null, isDuplicate: true, primaryReportNumber: LA-0030, duplicateNote: "Tergabung dengan laporan #LA-0030", rejection: { code: PRANK, reason: Laporan iseng, note: null }, history: [{ status: RECEIVED, statusLabel: Laporan Diterima, actorName: Warga, note: null, createdAt: "…" }] }
                 hotspots: null
         "403": { description: Laporan milik Warga lain }
   /api/notifications/{id}/read:
@@ -35,5 +35,38 @@ paths:
       responses:
         "200": { description: "{ notification: { id, reportId, title, body, isRead: true, createdAt } }" }
         "404": { description: Notifikasi tidak ada atau milik orang lain }
+  /api/devices:
+    post:
+      summary: "Mendaftarkan token FCM perangkat Android untuk akun yang masuk (amandemen 2026-12-02). Dipanggil setiap berhasil masuk dan setiap aplikasi dibuka dengan sesi tersimpan. Idempoten; token yang sama dari akun lain dipindah ke akun itu."
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token: { type: string, maxLength: 4096, description: Token pendaftaran FCM perangkat }
+                platform: { type: string, enum: [android] }
+      responses:
+        "200":
+          description: Perangkat terdaftar
+          content:
+            application/json:
+              example: { message: Perangkat terdaftar, device: { platform: android, createdAt: "…", updatedAt: "…" } }
+        "401": { description: Token sesi tidak ada atau tidak sah }
+        "422": { description: "fields.token (Token perangkat wajib diisi) atau fields.platform (Platform harus android)" }
 components:
   securitySchemes: { bearer: { type: http, scheme: bearer } }
+x-push-message:
+  description: >-
+    Amandemen 2026-12-02: setiap Notifikasi yang tersimpan dikirim lewat FCM HTTP v1 ke semua perangkat penerima.
+    title dan body sama persis dengan butir GET /api/notifications; semua nilai data berupa string; tanpa tombol aksi.
+    Notifikasi perubahan status untuk Warga: satu per Warga per perubahan, reportId = laporan terbaru Warga itu pada Kejadian.
+  example:
+    message:
+      token: "<token perangkat>"
+      notification: { title: Laporan LA-0031 diverifikasi, body: "Laporan Anda sudah diverifikasi oleh Admin Polres Sekadau dan segera didisposisikan ke instansi penanganan." }
+      data: { id: "<id notifikasi>", reportId: "<reportId notifikasi>", recipientId: "<id pengguna penerima>", createdAt: "2026-12-02T03:02:05.123Z" }
+      android: { priority: high }

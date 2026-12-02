@@ -1,6 +1,8 @@
 // Uji Black Box UC-05 Memantau Status Laporan (spec: specs/007-uc05-track-status/spec.md)
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { api, db, newCitizen, SEED } from "./helpers";
+import { freshPoint, north, reportForm } from "./fixtures";
+import { fcmMessages, startFcmMock, stopFcmMock, waitForPush } from "./fcm-mock";
 import { closeOpenIncidents, dispose, incidentWithDuplicates, notificationsFor, submitReport, tokens, type Citizen } from "./scenario";
 
 let adminToken: string;
@@ -8,11 +10,14 @@ let adminId: string;
 let reasons: Record<string, string>;
 
 beforeAll(async () => {
+  startFcmMock();
   await closeOpenIncidents();
   adminToken = await tokens.admin();
   [{ id: adminId }] = await db`SELECT id FROM users WHERE phone_number = ${SEED.admin}`;
   reasons = Object.fromEntries((await db`SELECT code, id FROM rejection_reasons`).map((r: any) => [r.code, r.id]));
 });
+
+afterAll(() => stopFcmMock());
 
 const mine = (c: Citizen, q = "") => api("GET", `/api/reports/mine${q}`, undefined, c.token);
 const detail = (c: Citizen, id: string) => api("GET", `/api/reports/${id}`, undefined, c.token);
@@ -115,5 +120,114 @@ describe("UC-05 memantau status laporan", () => {
     expect(d.body.report.status).toBe("VERIFIED");
     // Notifikasi milik orang lain tidak dapat dibuka.
     expect((await api("POST", `/api/notifications/${n.id}/read`, {}, (await newCitizen()).token)).status).toBe(404);
+  });
+});
+
+// Amandemen 2026-12-02 (permintaan tim mobile): perangkat dan push FCM, akurasi GPS, satu Notifikasi per Warga.
+// Push diuji dengan API yang dijalankan memakai FCM tiruan (lihat fcm-mock.ts dan quickstart di test-results.md).
+describe("UC-05 amandemen 2026-12-02", () => {
+  const deviceToken = (label: string) => `fcm-${label}-${crypto.randomUUID()}`;
+  const register = (token: string | undefined, body: unknown) => api("POST", "/api/devices", body, token);
+  const devicesOf = (token: string) => db`SELECT user_id, platform FROM devices WHERE token = ${token}`;
+
+  test("UJ-05.09 mendaftarkan perangkat: tanpa sesi 401; token kosong atau platform bukan android 422; dikirim berulang tidak ganda", async () => {
+    const c = await newCitizen();
+    const t = deviceToken("ulang");
+    expect((await register(undefined, { token: t, platform: "android" })).status).toBe(401);
+    const empty = await register(c.token, { token: " ", platform: "android" });
+    expect(empty.status).toBe(422);
+    expect(empty.body.error.fields.token).toBe("Token perangkat wajib diisi");
+    const ios = await register(c.token, { token: t, platform: "ios" });
+    expect(ios.status).toBe(422);
+    expect(ios.body.error.fields.platform).toBe("Platform harus android");
+    const first = await register(c.token, { token: t, platform: "android" });
+    expect(first.status).toBe(200);
+    expect(first.body.message).toBe("Perangkat terdaftar");
+    expect((await register(c.token, { token: t, platform: "android" })).status).toBe(200);
+    expect(await devicesOf(t)).toEqual([{ user_id: c.id, platform: "android" }]);
+    // Petugas juga mendaftarkan perangkat (semua peran aplikasi Android).
+    expect((await register(await tokens.policeOfficer(), { token: deviceToken("petugas"), platform: "android" })).status).toBe(200);
+  });
+
+  test("UJ-05.10 status berubah → push FCM ke perangkat penerima, title/body sama dengan daftar Notifikasi, data string berisi id, reportId, recipientId, createdAt", async () => {
+    const c = await newCitizen();
+    const t = deviceToken("isi");
+    expect((await register(c.token, { token: t, platform: "android" })).status).toBe(200);
+    const r = await submitReport(c);
+    expect((await api("POST", `/api/reports/${r.id}/verify`, {}, adminToken)).status).toBe(200);
+    const [n] = (await notificationsFor(c.token, r.id)).filter((x) => x.title === `Laporan ${r.reportNumber} diverifikasi`);
+    const [push] = await waitForPush(t);
+    expect(push).toBeDefined();
+    expect(push.projectId).toBe("lapor-api-uji");
+    expect(push.authorization).toBe("Bearer uji-access-token");
+    expect(push.body).toEqual({
+      message: {
+        token: t,
+        notification: { title: n.title, body: n.body },
+        data: { id: n.id, reportId: r.id, recipientId: c.id, createdAt: new Date(n.createdAt).toISOString() },
+        android: { priority: "high" },
+      },
+    });
+    for (const v of Object.values(push.body.message.data)) expect(typeof v).toBe("string");
+  });
+
+  test("UJ-05.11 token yang sama dikirim akun lain → kaitan dipindah; Notifikasi akun lama tidak lagi sampai ke perangkat itu", async () => {
+    const a = await newCitizen();
+    const b = await newCitizen();
+    const t = deviceToken("pindah");
+    expect((await register(a.token, { token: t, platform: "android" })).status).toBe(200);
+    expect((await register(b.token, { token: t, platform: "android" })).status).toBe(200);
+    expect(await devicesOf(t)).toEqual([{ user_id: b.id, platform: "android" }]);
+    const ra = await submitReport(a);
+    expect((await api("POST", `/api/reports/${ra.id}/verify`, {}, adminToken)).status).toBe(200);
+    const rb = await submitReport(b);
+    expect((await api("POST", `/api/reports/${rb.id}/verify`, {}, adminToken)).status).toBe(200);
+    await waitForPush(t);
+    await Bun.sleep(1500); // beri waktu bila ada push lain yang (keliru) menyusul
+    const pushes = fcmMessages.filter((x) => x.body.message.token === t);
+    expect(pushes.length).toBe(1);
+    expect(pushes[0].body.message.data).toMatchObject({ reportId: rb.id, recipientId: b.id });
+  });
+
+  test("UJ-05.12 token perangkat ditolak FCM (UNREGISTERED) → perangkat dihapus dari daftar", async () => {
+    const c = await newCitizen();
+    const t = `invalid-${crypto.randomUUID()}`;
+    expect((await register(c.token, { token: t, platform: "android" })).status).toBe(200);
+    const r = await submitReport(c);
+    expect((await api("POST", `/api/reports/${r.id}/verify`, {}, adminToken)).status).toBe(200);
+    expect((await waitForPush(t)).length).toBe(1);
+    for (let i = 0; i < 30 && (await devicesOf(t)).length > 0; i++) await Bun.sleep(100);
+    expect(await devicesOf(t)).toEqual([]);
+  });
+
+  test("UJ-05.13 detail Warga memuat gpsAccuracy (meter) sesuai yang dikirim; null bila tidak dikirim", async () => {
+    const c = await newCitizen();
+    const withAcc = await api("POST", "/api/reports", reportForm({ device: freshPoint(), gpsAccuracy: 12.5 }), c.token);
+    expect(withAcc.status).toBe(201);
+    expect((await detail(c, withAcc.body.report.id)).body.report.gpsAccuracy).toBe(12.5);
+    const form = reportForm({ device: freshPoint() });
+    form.delete("gpsAccuracy");
+    const without = await api("POST", "/api/reports", form, c.token);
+    expect(without.status).toBe(201);
+    const d = await detail(c, without.body.report.id);
+    expect(d.body.report).toHaveProperty("gpsAccuracy");
+    expect(d.body.report.gpsAccuracy).toBeNull();
+  });
+
+  test("UJ-05.14 Warga punya dua laporan dalam satu Kejadian → satu Notifikasi per perubahan status, reportId = laporan terbarunya", async () => {
+    const c = await newCitizen();
+    const at = freshPoint();
+    const first = await submitReport(c, { at });
+    const second = await submitReport(c, { at: north(at, 10) });
+    expect(second.isDuplicate).toBe(true);
+    const other = await newCitizen();
+    const third = await submitReport(other, { at: north(at, 20) });
+    expect((await api("POST", `/api/reports/${first.id}/verify`, {}, adminToken)).status).toBe(200);
+    const all = (await api("GET", "/api/notifications", undefined, c.token)).body.notifications as any[];
+    const verified = all.filter((n) => [first.id, second.id].includes(n.reportId) && n.title.endsWith("diverifikasi"));
+    expect(verified.length).toBe(1);
+    expect(verified[0]).toMatchObject({ reportId: second.id, title: `Laporan ${second.reportNumber} diverifikasi` });
+    // Warga lain pada Kejadian yang sama tetap menerima Notifikasinya sendiri.
+    expect((await notificationsFor(other.token, third.id)).filter((n) => n.title.endsWith("diverifikasi")).length).toBe(1);
   });
 });

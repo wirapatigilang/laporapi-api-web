@@ -88,3 +88,35 @@ Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan 
 - Penutupan otomatis jatuh tempo dijalankan sebelum daftar dan detail dibaca.
 
 Kasus uji yang berubah: UJ-05.04 (nama Petugas Polres, `canClose: false`).
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+
+Sumber: dokumen "Permintaan Tim Mobile ke Tim Web" (2 Desember 2026, pengecekan kode commit `0731d2f` oleh tim Android).
+
+### Clarifications
+
+- Q: Bagaimana Notifikasi sampai ke HP? → A: Aplikasi Android mendaftarkan token FCM perangkat lewat `POST /api/devices` `{ token, platform: "android" }` setiap kali berhasil masuk dan setiap kali dibuka dengan sesi tersimpan. Semua peran yang memakai Android boleh mendaftar.
+- Q: Token yang sama dikirim akun lain? → A: Satu token hanya milik akun yang terakhir masuk; kaitan lama dipindah sehingga Notifikasi akun sebelumnya tidak lagi sampai ke HP itu. Token dan akun yang sama dikirim berulang tidak membuat data ganda. Jawaban `200 { message: "Perangkat terdaftar" }`; `401` tanpa sesi sah; `422` bila token kosong atau platform bukan `android`.
+- Q: Isi push? → A: Setiap Notifikasi yang disimpan dikirim lewat FCM HTTP v1 ke semua perangkat penerimanya: `notification.title`/`body` sama persis dengan butir `GET /api/notifications`; `data` berisi `id`, `reportId`, `recipientId`, `createdAt` (ISO 8601), semua string; `android.priority = "high"`; tanpa tombol aksi.
+- Q: Kredensial FCM? → A: Service account Firebase dari variabel lingkungan (`FCM_SERVICE_ACCOUNT_FILE` atau `FCM_SERVICE_ACCOUNT_JSON`). Tanpa konfigurasi, push dilewati diam-diam dan Notifikasi tetap tersimpan. Token perangkat yang ditolak FCM (tidak terdaftar lagi) dihapus.
+- Q: Akurasi GPS di Detail Warga? → A: `report.gpsAccuracy` (meter, sama dengan yang dikirim saat melapor; `null` bila tidak dikirim).
+- Q: Warga dengan dua laporan dalam satu Kejadian? → A: Satu Notifikasi per Warga per perubahan status, dengan `reportId` laporan **terbaru** milik Warga itu pada Kejadian tersebut. Warga lain pada Kejadian yang sama tetap menerima Notifikasinya sendiri. Berlaku untuk semua perubahan status yang memberi tahu Warga (UC-07, UC-08, UC-10, UC-11, UC-12, UC-13).
+
+### Acceptance Scenarios tambahan
+
+- **US4-1** **Given** Warga masuk di Android, **When** mendaftarkan token perangkat dua kali, **Then** 200 dan hanya satu perangkat tercatat; tanpa sesi 401; token kosong atau platform lain 422.
+- **US4-2** **Given** perangkat terdaftar, **When** status Laporan berubah, **Then** push FCM terkirim dengan title/body sama dengan daftar Notifikasi dan `data` string `id`, `reportId`, `recipientId`, `createdAt`.
+- **US4-3** **Given** token sudah terdaftar untuk akun A, **When** akun B mendaftarkan token yang sama, **Then** Notifikasi akun A tidak lagi dikirim ke perangkat itu.
+- **US4-4** **Given** FCM menjawab token tidak terdaftar, **When** push gagal, **Then** perangkat dihapus.
+- **US2-5** **Given** Laporan dengan akurasi GPS 12,5 m (atau tanpa akurasi), **When** Warga membuka detail, **Then** `gpsAccuracy` 12,5 (atau `null`).
+- **US3-2** **Given** Warga punya dua laporan dalam satu Kejadian, **When** Admin memverifikasi, **Then** Warga menerima satu Notifikasi dengan `reportId` laporan terbarunya.
+
+### Functional Requirements tambahan
+
+- **FR-006**: `POST /api/devices` MUST mencatat token FCM perangkat untuk akun yang masuk, idempoten, dan memindahkan token ke akun yang terakhir mendaftarkannya.
+- **FR-007**: Setiap Notifikasi yang tersimpan MUST dikirim lewat FCM ke semua perangkat penerima dengan isi seperti di atas, setelah transaksinya selesai; tanpa konfigurasi FCM, push MUST dilewati tanpa galat.
+- **FR-008**: Detail Laporan Warga MUST memuat `gpsAccuracy`.
+- **FR-009**: Notifikasi perubahan status untuk Warga MUST satu per Warga per perubahan, dengan `reportId` laporan terbaru Warga itu pada Kejadian.
+
+Kasus uji baru: UJ-05.09–UJ-05.14. **SC-003**: UJ-05.09–UJ-05.14 lulus dan seluruh rangkaian tetap lulus.

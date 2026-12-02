@@ -94,6 +94,20 @@ describe("UC-04 validasi foto dan keterangan (4a, 4c)", () => {
     expect(res.body.error.fields.description).toBe("Keterangan maksimal 300 karakter");
   });
 
+  // Amandemen 2026-12-02: batas dihitung per karakter (code point), emoji dihitung 1 seperti di aplikasi Android.
+  test("UJ-04.29 keterangan 300 karakter berisi emoji (450 satuan UTF-16) → 201", async () => {
+    const text = "🔥".repeat(150) + "a".repeat(150);
+    const res = await submit(reportForm({ device: freshPoint(), description: text }));
+    expect(res.status).toBe(201);
+    expect(res.body.report.description).toBe(text);
+  });
+
+  test("UJ-04.30 keterangan 301 karakter berisi emoji → 422 batas karakter", async () => {
+    const res = await submit(reportForm({ device: freshPoint(), description: "🔥".repeat(301) }));
+    expect(res.status).toBe(422);
+    expect(res.body.error.fields.description).toBe("Keterangan maksimal 300 karakter");
+  });
+
   test("UJ-04.25 foto lebih dari 10 MB → 422", async () => {
     const big = new Uint8Array(10 * 1024 * 1024 + 1);
     big.set([0xff, 0xd8, 0xff], 0);

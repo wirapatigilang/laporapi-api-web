@@ -77,3 +77,13 @@ Alternate course:
 ## Success Criteria *(mandatory)*
 - **SC-001**: UJ-09.01–UJ-09.06 lulus.
 - **SC-002**: Seluruh uji fitur lain tetap lulus (regresi).
+
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+
+Sumber: dokumen "Permintaan Tim Mobile ke Tim Web" (2 Desember 2026, pengecekan kode commit `0731d2f` oleh tim Android).
+
+- Butir 6 diperiksa: Notifikasi penugasan darurat dan penarikan personel dikirim **hanya** kepada personel Polsek yang ditugaskan (yang dipilih Admin Polsek, atau yang belum ditarik). Perilaku ini sudah sesuai; tidak ada perubahan kode. Ditambah kasus uji yang membuktikannya: dua personel Polsek, satu ditugaskan.
+
+Kasus uji baru: UJ-09.07.

@@ -148,3 +148,14 @@ Sumber: requirement aplikasi mobile v0.7 (Requirements Tahap 0–1A), kebutuhan 
 - Enum status di kontrak bertambah `CLOSED`.
 
 Kasus uji yang berubah: UJ-04.01 (penerima Notifikasi Admin Polsek).
+
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+
+Sumber: dokumen "Permintaan Tim Mobile ke Tim Web" (2 Desember 2026, pengecekan kode commit `0731d2f` oleh tim Android).
+
+- Batas 300 karakter keterangan (FR-001, FR-002, alternate 4c) dihitung **per karakter (*code point*)**, bukan per satuan UTF-16: satu emoji dihitung 1, sama dengan cara aplikasi Android menghitung. Sebelumnya keterangan berisi emoji yang di aplikasi masih ≤ 300 karakter dapat ditolak 422. Kolom basis data `varchar(300)` PostgreSQL juga menghitung per karakter, jadi skema tidak berubah.
+- Skenario tambahan US2-3: **Given** keterangan 300 karakter berisi emoji, **When** mengirim, **Then** 201; US2-4: 301 karakter berisi emoji → 422.
+
+Kasus uji baru: UJ-04.29, UJ-04.30.

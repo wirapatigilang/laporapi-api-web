@@ -21,3 +21,8 @@ description: "Task list UC-10 Mendisposisikan Laporan dan Menugaskan Petugas Pol
 ## Phase 4: Uji
 - [x] T007 `tests/blackbox/web/uc10-disposition.test.ts` UJ-10.01–10.07; hapus `uc10-dispatch.test.ts`
 - [x] T008 Regresi seluruh rangkaian
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+- [x] TB01 `assignedAt = LEAST(assigned_at, dispatched_at)` di `assignment-view.ts`
+- [x] TB02 Uji UJ-10.08; regresi seluruh rangkaian

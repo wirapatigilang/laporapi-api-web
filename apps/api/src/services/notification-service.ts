@@ -1,9 +1,11 @@
 import type { SQL } from "bun";
 import { sql } from "../db/client";
+import type { IncidentMember } from "../repositories/incident-repository";
+import { PushService } from "./push-service";
 
 /**
- * NotificationService: iterasi 3 menyimpan Notifikasi di basis data.
- * Push (FCM) ke Android dan siaran SSE ke dasbor menyusul [SEPAKATI].
+ * NotificationService: menyimpan Notifikasi di basis data. Setiap Notifikasi yang tersimpan juga
+ * dikirim lewat FCM ke perangkat Android penerima oleh PushService (UC-05 amandemen 2026-12-02).
  */
 export const NotificationService = {
   /** Langkah 9: laporan baru dikirim bersamaan ke semua Admin Polres aktif dan Admin Polsek wilayah (BR-03; 6a: Admin Polres saja). */
@@ -18,6 +20,7 @@ export const NotificationService = {
     for (const { id } of recipients) {
       await tx`INSERT INTO notifications (recipient_id, report_id, title, body) VALUES (${id}, ${report.id}, ${title}, ${body})`;
     }
+    PushService.schedule();
     return recipients.length;
   },
 
@@ -27,7 +30,19 @@ export const NotificationService = {
     for (const id of unique) {
       await tx`INSERT INTO notifications (recipient_id, report_id, title, body) VALUES (${id}, ${reportId}, ${title}, ${body})`;
     }
+    if (unique.length > 0) PushService.schedule();
     return unique.length;
+  },
+
+  /**
+   * Penerima Notifikasi perubahan status di pihak Warga: satu per Warga per perubahan. Bila seorang Warga
+   * punya beberapa Laporan dalam satu Kejadian, yang dipakai Laporan terbarunya (UC-05 amandemen 2026-12-02).
+   * `members` sudah urut menurut waktu diterima (lama ke baru).
+   */
+  latestPerCitizen(members: IncidentMember[]): IncidentMember[] {
+    const byCitizen = new Map<string, IncidentMember>();
+    for (const m of members) byCitizen.set(m.reporterId, m);
+    return [...byCitizen.values()];
   },
 
   async admins(tx: SQL): Promise<string[]> {

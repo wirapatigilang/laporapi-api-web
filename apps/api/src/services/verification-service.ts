@@ -41,7 +41,7 @@ export const VerificationService = {
       if (incident.status !== "RECEIVED") throw await alreadyProcessed(tx, incident);
       const members = await IncidentCommands.applyStatus(tx, incident.incidentId, "VERIFIED", admin.id);
       const title = `Laporan ${incident.primaryReportNumber} diverifikasi`;
-      for (const m of members) {
+      for (const m of NotificationService.latestPerCitizen(members)) {
         await NotificationService.send(tx, [m.reporterId], `Laporan ${m.reportNumber} diverifikasi`,
           `Laporan Anda sudah diverifikasi oleh ${admin.name} dan segera didisposisikan ke instansi penanganan.`, m.id);
       }

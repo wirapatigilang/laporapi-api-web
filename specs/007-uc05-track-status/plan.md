@@ -31,3 +31,17 @@ TypeScript, Bun 1.4.4, ElysiaJS 1.4, PostgreSQL 16 (tanpa migrasi) · Uji: `bun 
 ## Amandemen 2026-11-30
 
 Constitution Check ulang terhadap v2.0.0: lolos. Bagian kode yang berubah: `citizen-view`, penambah detail `DispositionService` dan `ClosureService`. Kontrak di `contracts/openapi.yaml` diperbarui bila menyangkut fitur ini.
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+
+Constitution Check: I (tetap UC-05, Notifikasi milik UC-05 langkah 4), II (spec diubah lebih dulu), III (`DeviceService`, `PushService`, tabel `devices`; pesan Indonesia), IV (tanpa pustaka baru: FCM HTTP v1 lewat `fetch`, tanda tangan JWT RS256 lewat Web Crypto bawaan Bun), V (endpoint baru dan field baru bersifat tambahan, kontrak lama tidak berubah), VI (UJ-05.09–05.14), VII (kredensial FCM hanya dari variabel lingkungan): **lolos**.
+
+Rancangan:
+- Migrasi `014_devices_push.sql`: tabel `devices (token UNIQUE, user_id, platform)`, kolom `notifications.pushed_at`.
+- `routes/devices.ts` + `services/device-service.ts`: `POST /api/devices` (`INSERT … ON CONFLICT (token) DO UPDATE SET user_id`).
+- `services/push-service.ts`: `NotificationService.send` dan `notifyNewReport` memanggil `PushService.schedule()`; `flush()` mengambil Notifikasi `pushed_at IS NULL` (umur ≤ 15 menit) dengan `FOR UPDATE SKIP LOCKED`, menandainya, lalu mengirim ke perangkat penerima. Karena dibaca dari basis data, Notifikasi dari transaksi yang dibatalkan tidak pernah dikirim. Pemeriksaan berkala tiap `FCM_POLL_INTERVAL_MS` (bawaan 5 detik) sebagai cadangan. Jawaban FCM 404/`UNREGISTERED` menghapus perangkat.
+- `NotificationService.latestPerCitizen(members)`: dipakai di layanan verifikasi, penolakan, disposisi, penanganan, penyelesaian, dan penutupan.
+- `citizen-view.citizenDetail`: tambah `gpsAccuracy`.
+- Variabel lingkungan: `FCM_SERVICE_ACCOUNT_FILE` atau `FCM_SERVICE_ACCOUNT_JSON`; untuk uji `FCM_API_BASE_URL` (FCM tiruan `tests/blackbox/fcm-mock.ts`).
+- Artefak ICONIX UC-05 (robustness, sequence) perlu dilengkapi penulis: entitas Perangkat dan kontrol pengiriman push.

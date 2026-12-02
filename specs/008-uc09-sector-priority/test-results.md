@@ -18,3 +18,14 @@ Riwayat: putaran pertama (2026-11-25, "Menyiagakan Personel Polsek") 5/5 lulus; 
 ## Converge
 
 FR-001–FR-006 punya kode dan kasus uji. Hasil: **converged**.
+
+
+## Uji amandemen 2026-12-02 (permintaan tim mobile)
+
+Tanggal: 2026-12-02 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, SvelteKit + Svelte 5, PostgreSQL 16 (`lapor_api_test`), Chromium (Playwright); API dijalankan dengan FIRMS tiruan (`:3199`) dan FCM tiruan (`:3198`, service account uji dari `tests/blackbox/fcm-test-account.ts`).
+
+| Kode | Lapis | Skenario | Teknik | Masukan / kondisi | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-09.07 | API | butir 6 | EP | Dua personel Polsek Sekadau Hilir, hanya satu ditugaskan; laporan ditolak; personel ditarik | Notifikasi penugasan darurat dan penarikan hanya untuk personel yang ditugaskan; personel lain tanpa Notifikasi | Lulus |
+
+UJ-09.01–09.06 diuji ulang: 6/6 lulus. Seluruh rangkaian: **147/147 lulus** (137 kasus lama + 10 kasus baru).

@@ -50,3 +50,8 @@ description: "Task list UC-04 Mengirim Laporan Karhutla"
 - [x] TA01 Sesuaikan kode (`NotificationService.notifyNewReport`, `ReportQueries.listOpen`) dengan spec amandemen
 - [x] TA02 Perbarui kasus uji: UJ-04.01 (penerima Notifikasi Admin Polsek)
 - [x] TA03 Regresi seluruh rangkaian (135/135 lulus)
+
+
+## Amandemen 2026-12-02 (permintaan tim mobile)
+- [x] TB01 Hitung batas keterangan per code point (`[...description].length`) di `ReportService` / `report-service.ts`
+- [x] TB02 Uji UJ-04.29–04.30; regresi seluruh rangkaian

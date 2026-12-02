@@ -94,7 +94,7 @@ export const DispositionService = {
       });
       await tx`INSERT INTO assignments (incident_id, officer_id, kind, assigned_by) VALUES (${incident.incidentId}, ${officer.id}, 'POLICE_OFFICER', ${admin.id})`;
       const members = await IncidentCommands.applyStatus(tx, incident.incidentId, "ASSIGNED", admin.id, `Petugas Polres: ${officer.name}`);
-      for (const m of members) {
+      for (const m of NotificationService.latestPerCitizen(members)) {
         await NotificationService.send(tx, [m.reporterId], `Laporan ${m.reportNumber}: petugas ditugaskan`,
           `Petugas Polres ${officer.name} ditugaskan menangani laporan Anda, bersama instansi terkait.`, m.id);
       }

@@ -3,6 +3,7 @@ import { cors } from "@elysiajs/cors";
 import { ApiError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
 import { dashboardRoutes } from "./routes/dashboard";
+import { deviceRoutes } from "./routes/devices";
 import { notificationRoutes } from "./routes/notifications";
 import { reportRoutes } from "./routes/reports";
 import { dispositionRoutes } from "./routes/disposition";
@@ -35,6 +36,7 @@ export function createApp() {
     .use(authRoutes)
     .use(reportRoutes)
     .use(notificationRoutes)
+    .use(deviceRoutes)
     .use(dashboardRoutes)
     .use(verificationRoutes)
     .use(sectorRoutes)

@@ -19,3 +19,14 @@ Riwayat: putaran pertama (2026-11-25, "Meneruskan Laporan ke Instansi") memakai 
 ## Converge
 
 FR-001–FR-006 punya kode dan kasus uji. Hasil: **converged**.
+
+
+## Uji amandemen 2026-12-02 (permintaan tim mobile)
+
+Tanggal: 2026-12-02 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, SvelteKit + Svelte 5, PostgreSQL 16 (`lapor_api_test`), Chromium (Playwright); API dijalankan dengan FIRMS tiruan (`:3199`) dan FCM tiruan (`:3198`, service account uji dari `tests/blackbox/fcm-test-account.ts`).
+
+| Kode | Lapis | Skenario | Teknik | Masukan / kondisi | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-10.08 | API | US1-3 | EP | Personel Polsek ditugaskan (Darurat) sebelum verifikasi, lalu disposisi dan penugasan Petugas Polres | `assignedAt` personel = waktu penugasan; Petugas Polres = waktu disposisi (lebih awal dari penugasannya); Petugas Instansi ≥ waktu disposisi | Lulus |
+
+UJ-10.01–10.07 diuji ulang: 7/7 lulus. Seluruh rangkaian: **147/147 lulus** (137 kasus lama + 10 kasus baru).

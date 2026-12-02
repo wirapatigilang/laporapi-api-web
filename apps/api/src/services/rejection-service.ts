@@ -50,7 +50,7 @@ export const RejectionService = {
       const members = await IncidentCommands.applyStatus(tx, incident.incidentId, "REJECTED", admin.id, note || null);
       await IncidentCommands.close(tx, incident.incidentId);
       const reasonText = note ? `${reason!.label} (${note})` : reason!.label;
-      for (const m of members) {
+      for (const m of NotificationService.latestPerCitizen(members)) {
         await NotificationService.send(tx, [m.reporterId], `Laporan ${m.reportNumber} ditolak`, `Alasan: ${reasonText}.`, m.id);
       }
       // BPMN: bila personel Polsek sudah dikerahkan, Admin Polsek menarik personel (UC-09).
