@@ -27,6 +27,15 @@ paths:
         Tajuk: Content-Type text/event-stream, Cache-Control no-cache, no-transform, X-Accel-Buffering no.
       security: [{ bearer: [] }]
       responses: { "200": { description: text/event-stream }, "401": { description: Tanpa sesi sah }, "403": { description: Bukan ADMIN atau SECTOR_ADMIN } }
+  /api/stream/poll:
+    get:
+      summary: Cadangan tarik berkala bila SSE tidak sampai (amandemen 2026-12-02 b)
+      parameters: [{ name: after, in: query, schema: { type: integer, minimum: 0 } }]
+      security: [{ bearer: [] }]
+      responses:
+        "200": { description: "{ seq, unread, reset, events: [{ seq, event, data: { incidentId, reportId } }] }, cakupan sama dengan /api/stream" }
+        "401": { description: Tanpa sesi sah }
+        "403": { description: Bukan ADMIN atau SECTOR_ADMIN }
   /api/reports/{id}:
     get:
       summary: Detail Laporan (Admin Polres; Admin Polsek wilayahnya; Petugas Polres yang ditugaskan; Petugas Instansi penerima disposisi atau personel Polsek yang ditugaskan; Warga pemilik)

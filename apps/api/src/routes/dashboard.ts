@@ -22,6 +22,13 @@ export const dashboardRoutes = new Elysia({ prefix: "/api" })
     const viewer = await loadViewer(requireRole(authUser, authError, ...STAFF));
     return DashboardStream.open(viewer);
   })
+  // Amandemen 2026-12-02 b: cadangan tarik berkala bila SSE tidak sampai
+  .get("/stream/poll", async ({ authUser, authError, query }) => {
+    const viewer = await loadViewer(requireRole(authUser, authError, ...STAFF));
+    const raw = (query as Record<string, string | undefined>).after;
+    const after = raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : null;
+    return DashboardStream.poll(viewer, after);
+  })
   // Pilihan saringan kecamatan/Polsek
   .get("/districts", async ({ authUser, authError }) => {
     requireRole(authUser, authError, ...STAFF);

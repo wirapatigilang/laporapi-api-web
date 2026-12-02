@@ -56,3 +56,13 @@ UJ-06.01–06.12: 12/12 lulus. Kasus yang berubah: UJ-06.04 dan UJ-06.07 (Admin 
 **Ringkasan:** UJ-06.15–06.18 lulus (UJ-06.15/06.16 sempat gagal di putaran pertama karena kesalahan skrip uji: kode 201 untuk cek lapangan dan urutan peristiwa Notifikasi laporan baru; kode aplikasi tidak berubah). Seluruh rangkaian: **151/151 lulus**.
 
 **Uji manual sambung ulang:** API dimatikan saat Dasbor terbuka → penanda menjadi "Menghubungkan…"; API dinyalakan lagi → penanda kembali "Terhubung langsung" dan data dimuat ulang.
+
+
+## Uji 2026-12-02 b (cadangan tarik berkala)
+
+| Kode | Lapis | Acuan | Teknik | Masukan | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-06.19 | API | FR-015 | EP | `GET /api/stream/poll` oleh Admin Polsek dan Admin Polres setelah laporan di Sekadau Hilir dan Nanga Mahap serta verifikasi; `after` terakhir; `after` di masa depan; tanpa token; Warga | Admin Polsek hanya `report-created` dan `incident-updated` Kejadian wilayahnya dengan `seq` naik; Admin Polres juga Nanga Mahap; kosong setelah `seq` terakhir; `reset: true`; 401; 403 | Lulus |
+| UJ-06.20 | Web | FR-016 | UC | Aliran `/stream` tidak pernah dijawab (meniru quick tunnel); Detail Laporan terbuka lalu laporan diverifikasi; Dasbor terbuka lalu laporan lain diverifikasi | Penanda "Terhubung langsung" lewat tarik berkala; status di Detail dan baris tabel "Laporan masuk terbaru" berubah menjadi Laporan Diverifikasi tanpa memuat ulang | Lulus |
+
+**Ringkasan:** 2 dari 2 lulus pada putaran pertama. Seluruh rangkaian (termasuk uji dari PR #17): **160/160 lulus**.

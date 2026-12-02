@@ -27,6 +27,12 @@ const COMMIT_WAIT_MS = 10000;
 const COMMIT_POLL_MS = 100;
 
 const subscribers = new Set<Subscriber>();
+
+/** Penyangga peristiwa untuk cadangan tarik berkala (amandemen 2026-12-02 b). */
+interface BufferedEvent extends StreamEvent { seq: number }
+const BUFFER_SIZE = 500;
+const buffer: BufferedEvent[] = [];
+let seq = 0;
 const encoder = new TextEncoder();
 
 function inScope(viewer: Viewer, e: StreamEvent): boolean {
@@ -61,7 +67,8 @@ export const DashboardStream = {
         sub = { viewer, send };
         subscribers.add(sub);
         send(`retry: 3000\n: terhubung\n\n`);
-        heartbeat = setInterval(() => send(`: denyut\n\n`), HEARTBEAT_MS);
+        // Denyut: baris komentar untuk proxy dan peristiwa `ping` agar terlihat oleh EventSource (pengawas klien).
+        heartbeat = setInterval(() => send(`: denyut\nevent: ping\ndata: {}\n\n`), HEARTBEAT_MS);
         unreadOf(viewer.id).then((unread) => send(frame("notification", { unread })), () => {});
       },
       cancel() {
@@ -85,8 +92,23 @@ export const DashboardStream = {
 
   /** Dipanggil setelah transaksi perubahan Kejadian selesai. */
   broadcast(e: StreamEvent) {
+    buffer.push({ ...e, seq: ++seq });
+    if (buffer.length > BUFFER_SIZE) buffer.shift();
     const chunk = frame(e.event, { incidentId: e.incidentId, reportId: e.reportId });
     for (const s of subscribers) if (inScope(s.viewer, e)) s.send(chunk);
+  },
+
+  /**
+   * Cadangan tarik berkala bila SSE tidak sampai ke peramban (mis. Cloudflare quick tunnel).
+   * `reset` bila `after` tidak dikenal (API dimulai ulang) atau peristiwa yang diminta sudah terbuang dari penyangga.
+   */
+  async poll(viewer: Viewer, after: number | null) {
+    const oldest = buffer[0]?.seq ?? seq + 1;
+    const reset = after !== null && (after > seq || (after < seq && after + 1 < oldest));
+    const events = after === null || reset ? [] : buffer
+      .filter((e) => e.seq > after && inScope(viewer, e))
+      .map((e) => ({ seq: e.seq, event: e.event, data: { incidentId: e.incidentId, reportId: e.reportId } }));
+    return { seq, unread: await unreadOf(viewer.id), reset, events };
   },
 
   /** Mengirim jumlah Notifikasi belum dibaca ke penerima yang sedang terhubung. */

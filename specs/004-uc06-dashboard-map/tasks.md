@@ -51,3 +51,10 @@ description: "Task list UC-06 Melihat Daftar dan Peta Laporan"
 - [x] TC03 Web: `lib/live.svelte.ts`, penerus `/stream`, jumlah belum dibaca langsung di `AppHeader`, pembaruan Dasbor, Detail Laporan, Notifikasi
 - [x] TC04 Uji UJ-06.15–UJ-06.18
 - [x] TC05 Regresi seluruh rangkaian
+
+
+## Amandemen 2026-12-02 b (cadangan tarik berkala)
+- [x] TD01 Spec, plan, kontrak `GET /api/stream/poll`, peristiwa `ping`
+- [x] TD02 `DashboardStream.poll` dan penyangga peristiwa; route API dan penerus web
+- [x] TD03 Klien: pengawas dan mode tarik berkala
+- [x] TD04 Uji UJ-06.19–06.20 dan regresi (160/160)

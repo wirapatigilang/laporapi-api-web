@@ -158,3 +158,26 @@ Sumber: permintaan Gilang 2 Desember 2026 ("jika ada update dari database, user 
 - **FR-014**: Aplikasi web MUST memperbarui Dasbor, Detail Laporan, Halaman Notifikasi, dan jumlah Notifikasi belum dibaca tanpa memuat ulang, dan MUST menyambung ulang otomatis dengan jeda bertahap.
 
 Kasus uji baru: UJ-06.15–UJ-06.18. **SC-005**: UJ-06.15–UJ-06.18 lulus dan seluruh rangkaian tetap lulus.
+
+
+## Amandemen 2026-12-02 b (cadangan saat SSE tidak sampai)
+
+Sumber: Gilang 2 Desember 2026, web di VPS diakses lewat *quick tunnel* `trycloudflare.com` dan halaman masih harus dimuat ulang. Dokumentasi Cloudflare menyatakan *Quick Tunnels do not support Server-Sent Events (SSE)*.
+
+### Clarifications
+
+- Q: Bagaimana web tetap diperbarui bila jaringan (mis. quick tunnel) menahan SSE? → A: Klien memeriksa aliran: bila dalam 10 detik setelah dibuka tidak ada satu pun peristiwa (aliran selalu mengirim `notification` segera dan `ping` tiap 15 detik), klien menutup SSE dan beralih ke tarik berkala `GET /api/stream/poll?after=<seq>` tiap 5 detik selama halaman terbuka. Hasilnya diperlakukan sama dengan peristiwa SSE.
+- Q: Isi `GET /api/stream/poll`? → A: `{ seq, unread, events: [{ seq, event, data }] }`: peristiwa Kejadian dalam cakupan pengguna dengan nomor urut lebih besar dari `after` (disimpan di memori, 500 terakhir), jumlah Notifikasi belum dibaca, dan nomor urut terakhir. Bila `after` lebih besar dari `seq` (API dimulai ulang) atau peristiwa yang diminta sudah terbuang, `reset: true` dan klien memuat ulang datanya sekali. Hak akses dan cakupan sama dengan `GET /api/stream`.
+- Q: Denyut? → A: Selain baris komentar, denyut kini juga peristiwa `ping` (data `{}`) agar terlihat oleh `EventSource`.
+
+### Acceptance Scenarios tambahan
+
+- **US6-1** **Given** Admin Polsek memanggil `GET /api/stream/poll?after=<seq>`, **When** ada perubahan pada Kejadian di wilayahnya dan di wilayah Polsek lain, **Then** hanya Kejadian wilayahnya yang dikembalikan, dengan `seq` naik dan `unread` sesuai; `after` di masa depan memberi `reset: true`; tanpa sesi 401, Warga 403.
+- **US6-2** **Given** aliran SSE tidak menyampaikan apa pun ke peramban, **When** Detail Laporan terbuka dan laporan diverifikasi dari sesi lain, **Then** status di halaman tetap berubah tanpa memuat ulang (lewat tarik berkala).
+
+### Functional Requirements tambahan
+
+- **FR-015**: `GET /api/stream/poll` MUST mengembalikan peristiwa dalam cakupan pengguna setelah `after`, `unread`, dan `seq` seperti di atas.
+- **FR-016**: Aplikasi web MUST beralih ke tarik berkala bila SSE tidak menyampaikan peristiwa dalam 10 detik.
+
+Kasus uji baru: UJ-06.19–UJ-06.20.
