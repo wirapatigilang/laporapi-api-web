@@ -29,3 +29,15 @@ Tanggal: 2026-12-02 · Lingkungan: Bun 1.4.4, ElysiaJS 1.4, SvelteKit + Svelte 5
 | UJ-09.07 | API | butir 6 | EP | Dua personel Polsek Sekadau Hilir, hanya satu ditugaskan; laporan ditolak; personel ditarik | Notifikasi penugasan darurat dan penarikan hanya untuk personel yang ditugaskan; personel lain tanpa Notifikasi | Lulus |
 
 UJ-09.01–09.06 diuji ulang: 6/6 lulus. Seluruh rangkaian: **147/147 lulus** (137 kasus lama + 10 kasus baru).
+
+## Uji amandemen 2026-12-02 (b): siaga darurat
+
+Tanggal: 2026-12-02 · Lingkungan sama dengan uji amandemen sebelumnya (FIRMS tiruan `:3199`, FCM tiruan `:3198`).
+
+| Kode | Lapis | Skenario | Teknik | Masukan / kondisi | Hasil yang diharapkan | Status |
+|---|---|---|---|---|---|---|
+| UJ-09.08 | API | US1-3 | EP | Dua personel Polsek Sekadau Hilir (satu dengan perangkat terdaftar) dan satu personel Polsek Nanga Mahap; Admin Polsek menetapkan Darurat dengan catatan | Notifikasi "Siaga darurat: laporan …" untuk kedua personel Sekadau Hilir dan push FCM ke perangkatnya; personel Nanga Mahap tanpa Notifikasi | Lulus |
+| UJ-09.09 | API | US1-4 | ST | Darurat dua kali; Tidak Darurat; Tidak Darurat lalu Darurat | Satu Notifikasi siaga; tanpa Notifikasi; satu Notifikasi siaga | Lulus |
+| UJ-09.10 | API | US1-5 | DT | Personel belum ditugaskan membuka detail Kejadian Darurat, Tidak Darurat, dan dari Polsek lain | 200 tanpa nomor HP pelapor dan tidak ada di daftar tugas; 403; 403 | Lulus |
+
+Kasus yang berubah: UJ-09.07 (personel yang tidak ditugaskan kini menerima Notifikasi siaga, tetap tanpa Notifikasi penugasan dan penarikan). Seluruh rangkaian: **150/150 lulus**.

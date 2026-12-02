@@ -87,3 +87,29 @@ Sumber: dokumen "Permintaan Tim Mobile ke Tim Web" (2 Desember 2026, pengecekan 
 - Butir 6 diperiksa: Notifikasi penugasan darurat dan penarikan personel dikirim **hanya** kepada personel Polsek yang ditugaskan (yang dipilih Admin Polsek, atau yang belum ditarik). Perilaku ini sudah sesuai; tidak ada perubahan kode. Ditambah kasus uji yang membuktikannya: dua personel Polsek, satu ditugaskan.
 
 Kasus uji baru: UJ-09.07.
+
+
+## Amandemen 2026-12-02 (b): notifikasi siaga darurat ke personel Polsek
+
+Sumber: permintaan Gilang 2 Desember 2026, "pada saat set darurat, notifikasi di push ke petugas polsek terkait".
+
+### Clarifications
+
+- Q: "Set darurat" itu apa? → A: Admin Polsek menetapkan prioritas **Darurat** lewat `POST /api/reports/:id/priority` `{ priority: "EMERGENCY" }` (langkah 2–4 UC-09). Tafsiran kerja penulis kode, dikonfirmasi Gilang.
+- Q: Siapa "petugas Polsek terkait"? → A: Seluruh personel Polsek aktif (Petugas Instansi bersatuan Polsek) dari Polsek wilayah Kejadian. Polsek wilayah ditentukan otomatis dari kecamatan titik GPS laporan (keputusan 1 Desember 2026).
+- Q: Kapan dikirim? → A: Saat prioritas berubah menjadi Darurat (dari belum ditetapkan atau dari Tidak Darurat). Menetapkan Darurat lagi pada Kejadian yang sudah Darurat tidak mengirim ulang. Tidak Darurat tidak memberi tahu personel.
+- Q: Bagaimana sampai ke HP? → A: Disimpan sebagai Notifikasi biasa sehingga otomatis dikirim lewat push FCM (UC-05 amandemen 2026-12-02). Judul `Siaga darurat: laporan LA-xxxx`, isi menyebut Admin Polsek, catatan (bila ada), dan ajakan bersiap menunggu penugasan.
+- Q: Personel yang belum ditugaskan mengetuk notifikasi? → A: Boleh membuka detail Kejadian Darurat di wilayah Polseknya (hanya melihat, tanpa nomor HP pelapor), selama prioritasnya Darurat. *(rekomendasi; menunggu keputusan Gilang)* Kejadian ini tidak masuk `GET /api/assignments` sampai personel ditugaskan atau Kejadian didisposisikan.
+
+### Acceptance Scenarios tambahan
+
+- **US1-3** **Given** Laporan Diterima di wilayah Polsek Sekadau Hilir, **When** Admin Polsek menetapkan Darurat, **Then** seluruh personel aktif Polsek Sekadau Hilir menerima Notifikasi siaga (dan push), personel Polsek lain tidak.
+- **US1-4** **Given** Kejadian sudah Darurat, **When** Darurat ditetapkan lagi, **Then** tidak ada Notifikasi siaga baru; **When** Tidak Darurat ditetapkan, **Then** personel tidak diberi tahu.
+- **US1-5** **Given** personel Polsek wilayah belum ditugaskan, **When** membuka detail Kejadian Darurat, **Then** 200; Kejadian Tidak Darurat yang belum didisposisikan 403.
+
+### Functional Requirements tambahan
+
+- **FR-007**: Saat prioritas Kejadian berubah menjadi Darurat, Sistem MUST menyimpan Notifikasi siaga untuk seluruh personel Polsek aktif wilayah Kejadian (sehingga terkirim lewat push FCM).
+- **FR-008**: Personel Polsek wilayah MUST dapat melihat detail Kejadian Darurat walau belum ditugaskan.
+
+Kasus uji baru: UJ-09.08–UJ-09.10.

@@ -26,3 +26,9 @@ description: "Task list UC-09 Menetapkan Prioritas dan Mengerahkan Personel Pols
 
 ## Amandemen 2026-12-02 (permintaan tim mobile)
 - [x] TB01 Uji UJ-09.07 (penerima notifikasi penugasan dan penarikan); tanpa perubahan kode
+
+## Amandemen 2026-12-02 (b): siaga darurat
+- [x] TC01 Spec: penerima, isi, dan akses detail Notifikasi siaga darurat
+- [x] TC02 `NotificationService.sectorPersonnel`; Notifikasi siaga di `SectorPriorityService.setPriority` (hanya saat berubah menjadi Darurat)
+- [x] TC03 `canOfficerSee`: personel Polsek wilayah melihat detail Kejadian Darurat
+- [x] TC04 Uji UJ-09.08–09.10; UJ-09.07 disesuaikan (personel lain menerima Notifikasi siaga); regresi seluruh rangkaian

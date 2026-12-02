@@ -83,6 +83,13 @@ export const SectorPriorityService = {
       await NotificationService.send(tx, await NotificationService.admins(tx),
         `Prioritas laporan ${incident.primaryReportNumber}: ${PRIORITY_LABELS[priority]}`,
         `${admin.name} menetapkan prioritas ${PRIORITY_LABELS[priority]}${note ? `. Catatan: ${note}` : ""}.`, incident.primaryReportId);
+      // Amandemen 2026-12-02 (b): saat menjadi Darurat, seluruh personel Polsek wilayah diberi tahu (dan menerima push) agar bersiap.
+      if (priority === "EMERGENCY" && incident.priority !== "EMERGENCY") {
+        await NotificationService.send(tx, await NotificationService.sectorPersonnel(tx, incident.policeSectorId),
+          `Siaga darurat: laporan ${incident.primaryReportNumber}`,
+          `${admin.name} menetapkan kejadian karhutla di wilayah Polsek Anda sebagai Darurat${note ? `. Catatan: ${note}` : ""}. Bersiap bila ditugaskan ke lokasi.`,
+          incident.primaryReportId);
+      }
       return incident;
     });
     broadcast(result);

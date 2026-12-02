@@ -473,7 +473,7 @@ Notifikasi yang diterima aplikasi Android:
 | Warga | laporan diverifikasi, ditolak, petugas ditugaskan, penanganan berlangsung, pemadaman selesai (minta konfirmasi), laporan ditutup otomatis |
 | Petugas Polres | penugasan baru, laporan ditutup |
 | Petugas Instansi / personel Polsek | disposisi baru, pemadaman selesai |
-| Personel Polsek | juga: penugasan darurat dari Admin Polsek (bisa sebelum laporan diverifikasi), penarikan personel bila laporan ditolak |
+| Personel Polsek | juga: **siaga darurat** saat Admin Polsek menandai laporan di wilayah Polseknya sebagai Darurat (semua personel Polsek itu), penugasan darurat dari Admin Polsek (bisa sebelum laporan diverifikasi), penarikan personel bila laporan ditolak |
 
 Setiap notifikasi di daftar ini juga dikirim lewat push FCM ke perangkat penerima yang terdaftar (`POST /api/devices`, bagian 6.4). Notifikasi perubahan status untuk Warga dikirim **satu per Warga per perubahan**: bila Warga punya dua laporan dalam satu kejadian, `reportId` = laporan terbaru miliknya pada kejadian itu.
 
@@ -564,3 +564,7 @@ Akun Warga dibuat lewat `POST /api/auth/register`. Untuk menguji alur petugas, l
 | 6 | penerima notifikasi penugasan dan penarikan personel Polsek | sudah sesuai: hanya personel yang ditugaskan; disposisi ke seluruh Petugas Instansi termasuk personel Polsek wilayah kejadian |
 
 Teks catatan riwayat "Ditutup otomatis setelah 3 hari tanpa konfirmasi Warga" tidak diubah.
+
+### Tambahan 2 Desember 2026 (b): siaga darurat
+
+Saat Admin Polsek menetapkan prioritas **Darurat**, seluruh personel Polsek aktif di wilayah kejadian menerima notifikasi (dan push) berjudul `Siaga darurat: laporan LA-xxxx`. Personel itu boleh membuka `GET /api/reports/:id` (bentuk petugas, tanpa nomor HP pelapor) selama kejadian berprioritas Darurat, walau belum ditugaskan. Kejadian ini belum muncul di `GET /api/assignments` sampai personel ditugaskan atau kejadian didisposisikan.
