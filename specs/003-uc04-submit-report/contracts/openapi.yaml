@@ -80,6 +80,22 @@ paths:
                         body: { type: string }
                         isRead: { type: boolean }
                         createdAt: { type: string, format: date-time }
+  /api/areas/check:
+    get:
+      summary: "Memeriksa apakah koordinat Warga berada di wilayah layanan Kabupaten Sekadau, sebelum melapor (amandemen 2026-12-03). Sama dengan pemeriksaan langkah 6 POST /api/reports; koordinat tidak disimpan."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: lng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+      responses:
+        "200":
+          description: "Hasil pemeriksaan; di luar wilayah: { inside: false, district: null }"
+          content:
+            application/json:
+              example: { inside: true, district: { name: Sekadau Hilir } }
+        "401": { description: Token tidak sah }
+        "403": { description: Bukan Warga }
+        "422": { description: "fields.lat / fields.lng: wajib diisi, harus berupa angka, atau di luar rentang" }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }

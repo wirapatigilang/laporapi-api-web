@@ -1,7 +1,7 @@
 // Uji Black Box UC-04 Mengirim Laporan Karhutla (spec: specs/003-uc04-submit-report/spec.md)
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { api, db, loginAs, newCitizen, SEED } from "./helpers";
-import { freshPoint, jpegWithGps, jpegWithoutGps, NANGA_MAHAP, north, PONTIANAK, reportForm } from "./fixtures";
+import { freshPoint, jpegWithGps, jpegWithoutGps, NANGA_MAHAP, north, PONTIANAK, reportForm, SEKADAU_HILIR } from "./fixtures";
 
 let reporter: Awaited<ReturnType<typeof newCitizen>>;
 let adminToken: string;
@@ -319,5 +319,51 @@ describe("UC-04 kirim ulang dari draf (3b)", () => {
     expect(second.body.report.reportNumber).toBe(first.body.report.reportNumber);
     expect(await countReports()).toBe(before);
     expect(new Date(second.body.report.reportedAt).toISOString()).toBe(reportedAt);
+  });
+});
+
+// Amandemen 2026-12-03 (permintaan tim mobile butir 7): pemeriksaan wilayah sebelum melapor.
+describe("UC-04 pemeriksaan wilayah GET /api/areas/check", () => {
+  const check = (q: string, token: string | undefined = reporter.token) => api("GET", `/api/areas/check${q}`, undefined, token);
+  const q = (p: { latitude: number; longitude: number }) => `?lat=${p.latitude}&lng=${p.longitude}`;
+
+  test("UJ-04.31 titik di Kecamatan Sekadau Hilir dan Nanga Mahap → inside true dengan nama kecamatan; laporan di titik itu diterima dengan kecamatan yang sama", async () => {
+    const at = freshPoint();
+    const res = await check(q(at));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ inside: true, district: { name: "Sekadau Hilir" } });
+    const sent = await submit(reportForm({ device: at }));
+    expect(sent.status).toBe(201);
+    expect(sent.body.report.district.name).toBe(res.body.district.name);
+    expect((await check(q(NANGA_MAHAP))).body).toEqual({ inside: true, district: { name: "Nanga Mahap" } });
+  });
+
+  test("UJ-04.32 titik di Pontianak → inside false, district null; laporan di titik itu ditolak OUTSIDE_SERVICE_AREA", async () => {
+    const res = await check(q(PONTIANAK));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ inside: false, district: null });
+    const sent = await submit(reportForm({ device: PONTIANAK }));
+    expect(sent.status).toBe(422);
+    expect(sent.body.error.code).toBe("OUTSIDE_SERVICE_AREA");
+  });
+
+  test("UJ-04.33 lat/lng kosong, bukan angka, atau di luar rentang → 422 dengan pesan per kolom", async () => {
+    const empty = await check("");
+    expect(empty.status).toBe(422);
+    expect(empty.body.error).toMatchObject({ code: "VALIDATION_ERROR", fields: { lat: "Lintang wajib diisi", lng: "Bujur wajib diisi" } });
+    expect((await check("?lat=abc&lng=110.9")).body.error.fields).toEqual({ lat: "Lintang harus berupa angka" });
+    expect((await check("?lat=90.0001&lng=110.9")).body.error.fields).toEqual({ lat: "Lintang harus di antara -90 dan 90" });
+    expect((await check("?lat=0.1&lng=-180.5")).body.error.fields).toEqual({ lng: "Bujur harus di antara -180 dan 180" });
+    expect((await check("?lat=90&lng=180")).status).toBe(200); // batas rentang masih sah
+  });
+
+  test("UJ-04.34 tanpa token → 401; Admin Polres → 403; pemeriksaan tidak menambah data", async () => {
+    const before = await db`SELECT (SELECT count(*)::int FROM reports) AS r, (SELECT count(*)::int FROM notifications) AS n, (SELECT count(*)::int FROM status_histories) AS h`;
+    expect((await check(q(SEKADAU_HILIR), "")).status).toBe(401);
+    expect((await check(q(SEKADAU_HILIR), adminToken)).status).toBe(403);
+    const ok = await check(q(SEKADAU_HILIR));
+    expect(ok.status).toBe(200);
+    const after = await db`SELECT (SELECT count(*)::int FROM reports) AS r, (SELECT count(*)::int FROM notifications) AS n, (SELECT count(*)::int FROM status_histories) AS h`;
+    expect(after).toEqual(before);
   });
 });

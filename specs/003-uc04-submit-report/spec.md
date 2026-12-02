@@ -159,3 +159,29 @@ Sumber: dokumen "Permintaan Tim Mobile ke Tim Web" (2 Desember 2026, pengecekan 
 - Skenario tambahan US2-3: **Given** keterangan 300 karakter berisi emoji, **When** mengirim, **Then** 201; US2-4: 301 karakter berisi emoji → 422.
 
 Kasus uji baru: UJ-04.29, UJ-04.30.
+
+
+## Amandemen 2026-12-03 (permintaan tim mobile butir 7): pemeriksaan wilayah sebelum melapor
+
+Sumber: "Permintaan tambahan (3 Desember 2026)" butir 7 dari tim mobile, diteruskan Gilang 2 Desember 2026. UC-03 di penomoran mobile = UC-04 Mengirim Laporan di repo ini.
+
+### Clarifications
+
+- Q: Untuk apa? → A: Beranda Warga di Android menampilkan koordinat Warga dan memberi tahu bila Warga berada di luar Kabupaten Sekadau **sebelum** laporan dibuat. Aplikasi mobile tidak menentukan wilayah sendiri, jadi pemeriksaan lewat API.
+- Q: Endpoint? → A: `GET /api/areas/check?lat=&lng=`, hanya peran `CITIZEN`. Jawaban `200 { inside: boolean, district: { name } | null }`; `422 VALIDATION_ERROR` bila `lat`/`lng` kosong, bukan angka, atau di luar rentang (−90…90, −180…180); `401` token tidak sah; `403` peran lain.
+- Q: Bagaimana dijamin sama dengan `POST /api/reports`? → A: Memakai fungsi yang sama dengan langkah 6 (`GeoService.findDistrict`, poligon tujuh kecamatan). Titik yang `inside: true` tidak ditolak `OUTSIDE_SERVICE_AREA`, dan titik `inside: false` ditolak saat dikirim.
+- Q: Data pribadi? → A: Tanpa efek samping: koordinat tidak disimpan ke basis data, tidak dicatat di log, dan jawaban diberi `Cache-Control: no-store`.
+- Q: Bila endpoint gagal? → A: Aplikasi menganggap pemeriksaan gagal (lencana tidak tampil, Warga tetap dapat melapor); API tetap menolak di akhir (alternate 6b).
+
+### Acceptance Scenarios tambahan
+
+- **US9-1** **Given** Warga di Kecamatan Sekadau Hilir, **When** memeriksa wilayah, **Then** `inside: true`, `district.name` "Sekadau Hilir", dan laporan di titik itu diterima dengan kecamatan yang sama.
+- **US9-2** **Given** Warga di Pontianak, **When** memeriksa wilayah, **Then** `inside: false`, `district: null`, dan laporan di titik itu ditolak `OUTSIDE_SERVICE_AREA`.
+- **US9-3** **Given** `lat`/`lng` kosong, bukan angka, atau di luar rentang, **When** memeriksa, **Then** 422 dengan pesan per kolom.
+- **US9-4** **Given** tanpa token atau peran bukan Warga, **When** memeriksa, **Then** 401 atau 403; pemeriksaan tidak menambah data apa pun.
+
+### Functional Requirements tambahan
+
+- **FR-013**: `GET /api/areas/check` MUST mengembalikan `inside` dan `district` memakai pemeriksaan wilayah yang sama dengan `POST /api/reports`, tanpa menyimpan koordinat.
+
+Kasus uji baru: UJ-04.31–UJ-04.34.

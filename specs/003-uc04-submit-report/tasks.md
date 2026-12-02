@@ -55,3 +55,8 @@ description: "Task list UC-04 Mengirim Laporan Karhutla"
 ## Amandemen 2026-12-02 (permintaan tim mobile)
 - [x] TB01 Hitung batas keterangan per code point (`[...description].length`) di `ReportService` / `report-service.ts`
 - [x] TB02 Uji UJ-04.29–04.30; regresi seluruh rangkaian
+
+## Amandemen 2026-12-03 (permintaan tim mobile butir 7)
+- [x] TC01 Spec dan kontrak `GET /api/areas/check`
+- [x] TC02 `AreaService.check` (memakai `GeoService.findDistrict`), route `routes/areas.ts`
+- [x] TC03 Uji UJ-04.31–04.34; regresi seluruh rangkaian
